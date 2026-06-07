@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PetLog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --coral:#D4735A; --coral-light:#F2C5B8; --coral-dark:#9E4A35;
+  --sage:#8FAF8A; --sage-light:#D4E8D0; --sage-dark:#5A7A55;
+  --dusty-blue:#7A9BB5; --dusty-blue-light:#C8DCE9; --dusty-blue-dark:#4A6A85;
+  --lavender:#9E8EC7; --lavender-light:#E2DCF5; --lavender-dark:#5C4A8A;
+  --warm-cream:#F5EFE6; --warm-sand:#EDE0D4; --white:#FFFCF8;
+  --ink:#2E1F17; --muted:#6B5A4F; --border:#E7DBCC;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--warm-cream);color:var(--ink);font-family:'Nunito',sans-serif;}
+body{min-height:100vh;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;color:var(--ink);}
+
+/* layout */
+.app{display:flex;min-height:100vh;}
+.sidebar{
+  width:200px;flex:0 0 200px;background:var(--white);
+  border-right:1px solid var(--border);padding:18px 12px;
+  display:flex;flex-direction:column;gap:8px;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;
+}
+.main{margin-left:200px;flex:1;display:flex;flex-direction:column;min-width:0;}
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 28px;background:var(--white);border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap;
+}
+.topbar h1{font-size:20px;font-weight:800;margin:0;color:var(--ink);}
+.topbar .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.content{padding:24px 28px;}
+
+/* sidebar */
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;padding:6px 8px 12px;color:var(--coral-dark);}
+.brand i{font-size:22px;}
+.pet-selector-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;}
+.pet-selector{
+  background:var(--warm-cream);border:1px solid var(--border);border-radius:10px;
+  padding:8px;width:100%;font-size:14px;font-weight:600;color:var(--ink);flex:1;
+}
+.pet-edit-btn{
+  background:var(--warm-cream);border:1px solid var(--border);border-radius:8px;
+  width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0;
+}
+.pet-edit-btn:hover{background:var(--dusty-blue-light);color:var(--dusty-blue-dark);}
+.pet-edit-btn i{font-size:16px;}
+/* pet photo */
+.topbar-left{display:flex;align-items:center;gap:12px;min-width:0;}
+.pet-avatar{
+  width:40px;height:40px;border-radius:50%;background-size:cover;background-position:center;
+  border:2px solid var(--coral-light);flex-shrink:0;
+}
+.photo-uploader{display:flex;align-items:center;gap:14px;}
+.photo-preview{
+  width:72px;height:72px;border-radius:50%;background:var(--warm-cream);
+  border:2px solid var(--border);display:flex;align-items:center;justify-content:center;
+  color:var(--coral-light);font-size:28px;background-size:cover;background-position:center;flex-shrink:0;overflow:hidden;
+}
+.photo-preview.has-photo{border-color:var(--coral-light);}
+.photo-actions{display:flex;flex-direction:column;gap:6px;}
+.photo-actions .btn{padding:7px 12px;font-size:13px;}
+/* photo crop */
+.crop-viewport{
+  width:280px;height:280px;max-width:100%;border-radius:12px;overflow:hidden;position:relative;
+  margin:0 auto 10px;background:var(--warm-cream);border:2px solid var(--border);
+  cursor:grab;touch-action:none;user-select:none;
+}
+.crop-viewport:active{cursor:grabbing;}
+.crop-img{position:absolute;top:0;left:0;pointer-events:none;max-width:none;}
+.crop-hint{font-size:12px;color:var(--muted);text-align:center;margin:0 0 10px;}
+.badge i{font-size:11px;vertical-align:-1px;}
+.nav-list{display:flex;flex-direction:column;gap:2px;margin-top:6px;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;
+  text-decoration:none;color:var(--muted);font-size:14px;font-weight:600;
+  background:transparent;border:none;border-left:3px solid transparent;text-align:left;cursor:pointer;
+}
+.nav-item:hover{background:var(--warm-cream);color:var(--ink);}
+.nav-item.active{background:var(--coral-light);color:var(--coral-dark);border-left:3px solid var(--coral);font-weight:700;}
+.nav-item i{font-size:18px;}
+.add-pet-btn{
+  margin-top:auto;background:transparent;border:2px dashed var(--coral);color:var(--coral-dark);
+  border-radius:10px;padding:10px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;
+}
+.add-pet-btn:hover{background:var(--coral-light);}
+
+/* page */
+.page{display:none;}
+.page.active{display:block;}
+.page-title{font-size:22px;font-weight:800;margin:0 0 4px;}
+.page-sub{color:var(--muted);font-size:14px;margin:0 0 18px;}
+.page-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;flex-wrap:wrap;gap:8px;}
+
+/* buttons */
+.btn{
+  background:var(--coral);color:white;border:none;border-radius:10px;padding:9px 16px;
+  font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;
+}
+.btn:hover{background:var(--coral-dark);}
+.btn-outline{background:transparent;color:var(--coral-dark);border:1.5px solid var(--coral);}
+.btn-outline:hover{background:var(--coral-light);color:var(--coral-dark);}
+.btn-ghost{background:var(--warm-cream);color:var(--ink);border:1px solid var(--border);}
+.btn-ghost:hover{background:var(--warm-sand);}
+.btn-danger{background:var(--coral-dark);color:white;border:none;}
+
+/* topbar selects */
+.tb-select{
+  background:var(--warm-cream);border:1px solid var(--border);border-radius:8px;
+  padding:7px 10px;font-size:13px;font-weight:600;color:var(--ink);
+}
+
+/* stat cards */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.stat-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.stat-card{background:var(--white);border-radius:12px;padding:14px 16px;border:1px solid var(--border);}
+.stat-sage{border-top:3px solid var(--sage);}
+.stat-coral{border-top:3px solid var(--coral);}
+.stat-blue{border-top:3px solid var(--dusty-blue);}
+.stat-lavender{border-top:3px solid var(--lavender);}
+.stat-label{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;}
+.stat-value{font-size:24px;font-weight:800;margin-top:6px;}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* cards */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.card{background:var(--white);border-radius:12px;padding:18px;border:1px solid var(--border);margin-bottom:14px;}
+.card-title{font-size:15px;font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+.card-title i{color:var(--coral);}
+
+/* alerts */
+.alert{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:8px;}
+.alert i{font-size:18px;margin-top:1px;}
+.alert-warn{background:var(--coral-light);color:var(--coral-dark);}
+.alert-info{background:var(--lavender-light);color:var(--lavender-dark);}
+.alert-ok{background:var(--sage-light);color:var(--sage-dark);}
+
+/* activity */
+.activity-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.activity-item:last-child{border-bottom:none;}
+.activity-item i{font-size:18px;color:var(--coral);}
+.activity-date{margin-left:auto;color:var(--muted);font-size:12px;}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:14px;}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--border);}
+th{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px;background:var(--warm-cream);}
+td .row-actions{display:flex;gap:4px;justify-content:flex-end;}
+
+/* badges */
+.badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;display:inline-block;}
+.badge-ok{background:var(--sage-light);color:var(--sage-dark);}
+.badge-warn{background:var(--coral-light);color:var(--coral-dark);}
+.badge-info{background:var(--dusty-blue-light);color:var(--dusty-blue-dark);}
+.badge-late{background:#F7C1C1;color:#791F1F;}
+.badge-lav{background:var(--lavender-light);color:var(--lavender-dark);}
+.badge-quarter{background:var(--warm-sand);color:var(--coral-dark);}
+
+/* icon buttons */
+.icon-btn{
+  background:transparent;border:none;width:30px;height:30px;border-radius:6px;
+  display:inline-flex;align-items:center;justify-content:center;color:var(--muted);
+}
+.icon-btn i{font-size:16px;}
+.icon-btn.edit:hover{background:var(--dusty-blue-light);color:var(--dusty-blue-dark);}
+.icon-btn.del:hover{background:var(--coral-light);color:var(--coral-dark);}
+
+/* empty */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty i{font-size:42px;color:var(--coral-light);}
+.empty h3{margin:8px 0 4px;color:var(--ink);font-weight:700;}
+.empty p{margin:0;font-size:14px;}
+
+/* vaccines */
+.vaccine-row{
+  display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto auto;gap:12px;align-items:center;
+  padding:12px;border-bottom:1px solid var(--border);font-size:14px;
+}
+.vaccine-row:last-child{border-bottom:none;}
+.vaccine-name{font-weight:700;}
+.vaccine-meta{color:var(--muted);font-size:12px;}
+
+/* food */
+.food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:20px;}
+.food-card{background:var(--white);border-radius:12px;padding:16px;border:1px solid var(--border);position:relative;}
+.food-card h4{margin:6px 0 4px;font-size:16px;font-weight:800;}
+.food-card .food-meta{font-size:13px;color:var(--muted);margin-bottom:8px;}
+.food-card .food-row{font-size:13px;display:flex;justify-content:space-between;padding:3px 0;}
+.food-card .food-row span:first-child{color:var(--muted);}
+.food-card .food-actions{position:absolute;top:10px;right:10px;display:flex;gap:2px;}
+.diet-line{margin-bottom:14px;}
+.diet-line:last-child{margin-bottom:0;}
+
+/* progress */
+.progress{background:var(--warm-sand);border-radius:8px;height:10px;overflow:hidden;margin-top:6px;}
+.progress-bar{background:var(--coral);height:100%;border-radius:8px;}
+
+/* medical */
+.condition-card{background:var(--white);border-radius:12px;border:1px solid var(--border);margin-bottom:12px;overflow:hidden;}
+.condition-head{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;}
+.condition-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.condition-info{flex:1;min-width:0;}
+.condition-name{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;}
+.condition-meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap;}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.dot-active{background:var(--sage);}
+.dot-managed{background:var(--dusty-blue);}
+.dot-resolved{background:#aaa;}
+.condition-actions{display:flex;gap:4px;}
+.condition-body{display:none;padding:0 16px 16px;border-top:1px solid var(--border);}
+.condition-card.open .condition-body{display:block;}
+.condition-body p{font-size:13px;margin:8px 0;}
+.condition-body .label{font-weight:700;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+.med-item{background:var(--warm-cream);border-radius:10px;padding:10px 12px;margin-top:8px;}
+.med-item .med-head{display:flex;justify-content:space-between;align-items:center;}
+.med-item .med-name{font-weight:700;font-size:14px;}
+.med-item .med-detail{font-size:12px;color:var(--muted);margin-top:4px;}
+
+/* modal */
+.overlay{
+  position:fixed;inset:0;background:rgba(46,31,23,0.35);display:none;
+  align-items:flex-start;justify-content:center;z-index:100;padding:40px 16px;overflow-y:auto;
+}
+.overlay.show{display:flex;}
+.modal{
+  background:var(--white);border-radius:16px;max-width:520px;width:100%;
+  max-height:88vh;overflow-y:auto;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.18);
+}
+.modal h3{margin:0 0 14px;font-size:18px;font-weight:800;}
+.modal .field{margin-bottom:12px;}
+.modal label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;}
+.modal input,.modal select,.modal textarea{
+  width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;
+  background:var(--white);font-size:14px;
+}
+.modal textarea{min-height:70px;resize:vertical;}
+.modal .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;}
+.confirm-overlay{
+  position:fixed;inset:0;background:rgba(46,31,23,0.35);display:none;
+  align-items:center;justify-content:center;z-index:200;padding:16px;
+}
+.confirm-overlay.show{display:flex;}
+.confirm-box{background:var(--white);border-radius:16px;padding:22px;max-width:380px;width:100%;text-align:center;}
+.confirm-box h4{margin:0 0 8px;font-size:16px;font-weight:800;}
+.confirm-box p{margin:0 0 16px;font-size:14px;color:var(--muted);}
+.confirm-actions{display:flex;justify-content:center;gap:8px;}
+
+/* medication blocks */
+.med-block{border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;position:relative;background:var(--warm-cream);}
+.med-block .remove-med{position:absolute;top:6px;right:6px;background:transparent;border:none;color:var(--coral-dark);}
+.add-med-btn{
+  width:100%;background:transparent;border:2px dashed var(--lavender);color:var(--lavender-dark);
+  border-radius:10px;padding:9px;font-weight:700;
+}
+.add-med-btn:hover{background:var(--lavender-light);}
+
+/* charts */
+.chart-wrap{height:260px;position:relative;}
+.mini-chart-wrap{height:140px;position:relative;}
+
+/* hamburger (mobile only) */
+.hamburger{display:none;background:transparent;border:none;padding:6px 8px;color:var(--ink);border-radius:8px;align-items:center;justify-content:center;}
+.hamburger:hover{background:var(--warm-cream);}
+.hamburger i{font-size:24px;}
+/* sidebar backdrop */
+.sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(46,31,23,0.4);z-index:150;}
+.sidebar-backdrop.visible{display:block;}
+
+/* ── responsive: mobile (≤768 px) ── */
+@media(max-width:768px){
+  /* sidebar slides in from left */
+  .sidebar{transform:translateX(-100%);transition:transform .25s ease;z-index:200;box-shadow:4px 0 24px rgba(0,0,0,.15);}
+  .sidebar.open{transform:translateX(0);}
+  /* main fills full width */
+  .main{margin-left:0;}
+  /* topbar */
+  .topbar{padding:10px 12px;}
+  .hamburger{display:flex;}
+  /* content */
+  .content{padding:14px 12px;}
+  /* grids collapse */
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .stat-grid-3{grid-template-columns:1fr 1fr;}
+  .grid-2{grid-template-columns:1fr;}
+  /* modal form rows go single-column */
+  .modal .row{grid-template-columns:1fr;}
+  .overlay{padding:12px 8px;}
+  /* tables: horizontal scroll inside card */
+  .card{overflow-x:auto;}
+  table{min-width:500px;}
+  /* vaccine rows: hide lot + vet columns, keep name/badge/actions */
+  .vaccine-row{grid-template-columns:1fr auto auto auto;}
+  .vaccine-row>div:nth-child(2),.vaccine-row>div:nth-child(3){display:none;}
+  /* topbar actions: icons only (hide text labels) */
+  .topbar .actions .btn span[data-i18n],.topbar .actions .btn-ghost span[data-i18n],.topbar .actions .btn-outline span[data-i18n]{display:none;}
+  .topbar .actions .btn,.topbar .actions .btn-ghost,.topbar .actions .btn-outline{padding:7px 9px;}
+  .topbar .actions .tb-select{max-width:82px;font-size:12px;}
+}
+
+/* ── responsive: tablet (769–1024 px) ── */
+@media(min-width:769px) and (max-width:1024px){
+  .content{padding:18px 20px;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+  .card{overflow-x:auto;}
+  table{min-width:500px;}
+  .vaccine-row{grid-template-columns:1fr auto auto auto;}
+  .vaccine-row>div:nth-child(2),.vaccine-row>div:nth-child(3){display:none;}
+}
+
+/* print */
+@media print {
+  body{background:white;color:black;}
+  .sidebar,.topbar,.add-pet-btn,.icon-btn,.btn,.row-actions,.condition-actions,.food-actions,.add-med-btn,.overlay,.confirm-overlay{display:none !important;}
+  .main{margin-left:0;}
+  .content{padding:0;}
+  .page{display:block !important;page-break-before:always;}
+  .page:first-of-type{page-break-before:auto;}
+  .card,.stat-card,.food-card,.condition-card,.vaccine-row{
+    background:white !important;color:black !important;border-color:#bbb !important;
+    box-shadow:none !important;page-break-inside:avoid;
+  }
+  .badge{border:1px solid #888;background:white !important;color:black !important;}
+  table th{background:#eee !important;}
+  table,th,td{color:black !important;}
+  .print-header{display:block !important;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid black;}
+  .print-footer{display:block !important;margin-top:16px;font-size:11px;color:#444;}
+  .condition-body{display:block !important;}
+  .chart-wrap,.mini-chart-wrap{display:none !important;}
+  .page-header .btn{display:none !important;}
+}
+.print-header,.print-footer{display:none;}
+</style>
+</head>
+<body>
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand"><i class="ti ti-paw"></i> PetLog</div>
+    <div class="pet-selector-row">
+      <select id="petSelector" class="pet-selector" onchange="switchPet(this.value)"></select>
+      <button class="pet-edit-btn" data-i18n-title="nav.editpet" onclick="editCurrentPet()"><i class="ti ti-edit"></i></button>
+    </div>
+    <div class="nav-list">
+      <button class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')"><i class="ti ti-layout-dashboard"></i> <span data-i18n="nav.dashboard">Dashboard</span></button>
+      <button class="nav-item" data-section="medical" onclick="showSection('medical')"><i class="ti ti-heart-rate-monitor"></i> <span data-i18n="nav.medical">Medical file</span></button>
+      <button class="nav-item" data-section="weight" onclick="showSection('weight')"><i class="ti ti-scale"></i> <span data-i18n="nav.weight">Weight</span></button>
+      <button class="nav-item" data-section="vaccines" onclick="showSection('vaccines')"><i class="ti ti-vaccine"></i> <span data-i18n="nav.vaccines">Vaccines</span></button>
+      <button class="nav-item" data-section="vetvisits" onclick="showSection('vetvisits')"><i class="ti ti-stethoscope"></i> <span data-i18n="nav.vetvisits">Vet visits</span></button>
+      <button class="nav-item" data-section="food" onclick="showSection('food')"><i class="ti ti-bowl"></i> <span data-i18n="nav.food">Food</span></button>
+      <button class="nav-item" data-section="grooming" onclick="showSection('grooming')"><i class="ti ti-bath"></i> <span data-i18n="nav.grooming">Grooming</span></button>
+    </div>
+    <button class="add-pet-btn" onclick="openPetModal()"><i class="ti ti-plus"></i> <span data-i18n="nav.addpet">Add pet</span></button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu"><i class="ti ti-menu-2"></i></button>
+        <div class="pet-avatar" id="petAvatar" style="display:none;"></div>
+        <h1 id="petHeader">PetLog</h1>
+      </div>
+      <div class="actions">
+        <select id="langSelect" class="tb-select" onchange="setLang(this.value)">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+        <select id="currencySelect" class="tb-select" onchange="setCurrency(this.value)"></select>
+        <button class="btn btn-ghost" onclick="backupData()" data-i18n-title="top.backup.tip"><i class="ti ti-download"></i> <span data-i18n="top.backup">Backup</span></button>
+        <button class="btn btn-ghost" onclick="document.getElementById('restoreInput').click()" data-i18n-title="top.restore.tip"><i class="ti ti-upload"></i> <span data-i18n="top.restore">Restore</span></button>
+        <button class="btn btn-ghost" onclick="askReset()" data-i18n-title="top.reset.tip"><i class="ti ti-trash"></i> <span data-i18n="top.reset">Reset</span></button>
+        <input type="file" id="restoreInput" accept="application/json,.json" style="display:none" onchange="restoreData(event)" />
+        <button class="btn btn-outline" onclick="exportPDF()"><i class="ti ti-file-text"></i> <span data-i18n="top.export">Export to PDF</span></button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="print-header" id="printHeader"></div>
+
+      <section class="page active" id="page-dashboard">
+        <div class="page-header"><div>
+          <h2 class="page-title" data-i18n="page.dashboard.title">Dashboard</h2>
+          <p class="page-sub" id="dashboardSub" data-i18n="page.dashboard.sub">Quick overview of your pet's health.</p>
+        </div></div>
+        <div id="dashboardContent"></div>
+      </section>
+
+      <section class="page" id="page-medical">
+        <div class="page-header">
+          <div><h2 class="page-title" data-i18n="page.medical.title">Medical file</h2><p class="page-sub" data-i18n="page.medical.sub">Allergies, conditions, and active medications.</p></div>
+          <button class="btn" onclick="openMedicalModal()"><i class="ti ti-plus"></i> <span data-i18n="page.medical.add">Add condition</span></button>
+        </div>
+        <div id="medicalContent"></div>
+      </section>
+
+      <section class="page" id="page-weight">
+        <div class="page-header">
+          <div><h2 class="page-title" data-i18n="page.weight.title">Weight</h2><p class="page-sub" data-i18n="page.weight.sub">Track changes over time.</p></div>
+          <button class="btn" onclick="openWeightModal()"><i class="ti ti-plus"></i> <span data-i18n="page.weight.add">Add</span></button>
+        </div>
+        <div id="weightContent"></div>
+      </section>
+
+      <section class="page" id="page-vaccines">
+        <div class="page-header">
+          <div><h2 class="page-title" data-i18n="page.vaccines.title">Vaccines</h2><p class="page-sub" data-i18n="page.vaccines.sub">Record of administered vaccines and upcoming doses.</p></div>
+          <button class="btn" onclick="openVaccineModal()"><i class="ti ti-plus"></i> <span data-i18n="page.vaccines.add">Add</span></button>
+        </div>
+        <div id="vaccinesContent"></div>
+      </section>
+
+      <section class="page" id="page-vetvisits">
+        <div class="page-header">
+          <div><h2 class="page-title" data-i18n="page.vetvisits.title">Vet visits</h2><p class="page-sub" data-i18n="page.vetvisits.sub">History of appointments and exams.</p></div>
+          <button class="btn" onclick="openVetVisitModal()"><i class="ti ti-plus"></i> <span data-i18n="page.vetvisits.add">New visit</span></button>
+        </div>
+        <div id="vetvisitsContent"></div>
+      </section>
+
+      <section class="page" id="page-food">
+        <div class="page-header">
+          <div><h2 class="page-title" data-i18n="page.food.title">Food</h2><p class="page-sub" data-i18n="page.food.sub">Brands, portions, and estimated bag duration.</p></div>
+          <button class="btn" onclick="openFoodModal()"><i class="ti ti-plus"></i> <span data-i18n="page.food.add">Add</span></button>
+        </div>
+        <div id="foodContent"></div>
+      </section>
+
+      <section class="page" id="page-grooming">
+        <div class="page-header">
+          <div><h2 class="page-title" data-i18n="page.grooming.title">Grooming &amp; hygiene</h2><p class="page-sub" data-i18n="page.grooming.sub">Baths, haircuts, nail trims, and dental cleaning.</p></div>
+          <button class="btn" onclick="openGroomingModal()"><i class="ti ti-plus"></i> <span data-i18n="page.grooming.add">Add</span></button>
+        </div>
+        <div id="groomingContent"></div>
+      </section>
+
+      <div class="print-footer" id="printFooter"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ MODALS ============ -->
+
+<!-- Pet -->
+<div class="overlay" id="petOverlay">
+  <div class="modal">
+    <h3 id="petModalTitle" data-i18n="pm.add">Add pet</h3>
+    <input type="hidden" id="petEditId" />
+    <div class="field">
+      <label data-i18n="pm.photo">Photo</label>
+      <div class="photo-uploader">
+        <div class="photo-preview" id="petPhotoPreview"><i class="ti ti-camera"></i></div>
+        <div class="photo-actions">
+          <button type="button" class="btn btn-ghost" onclick="document.getElementById('petPhotoInput').click()"><i class="ti ti-upload"></i> <span data-i18n="pm.uploadPhoto">Upload photo</span></button>
+          <button type="button" class="btn btn-ghost" id="petPhotoRemove" style="display:none;" onclick="removePetPhoto()"><i class="ti ti-trash"></i> <span data-i18n="pm.removePhoto">Remove</span></button>
+        </div>
+      </div>
+      <input type="file" id="petPhotoInput" accept="image/*" style="display:none" onchange="handlePetPhoto(this)" />
+    </div>
+    <div class="field"><label data-i18n="pm.name">Name</label><input type="text" id="petName" /></div>
+    <div class="row">
+      <div class="field"><label data-i18n="pm.species">Species</label>
+        <select id="petSpecies">
+          <option value="Dog" data-i18n="opt.Dog">Dog</option>
+          <option value="Cat" data-i18n="opt.Cat">Cat</option>
+        </select>
+      </div>
+      <div class="field"><label data-i18n="pm.sex">Sex</label>
+        <select id="petSex">
+          <option value="Male" data-i18n="opt.Male">Male</option>
+          <option value="Female" data-i18n="opt.Female">Female</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label data-i18n="pm.breed">Breed</label><input type="text" id="petBreed" /></div>
+      <div class="field"><label data-i18n="pm.neutered">Spayed / neutered</label>
+        <select id="petNeutered">
+          <option value="Unknown" data-i18n="opt.Unknown">Unknown</option>
+          <option value="Neutered" data-i18n="opt.Neutered">Spayed / neutered</option>
+          <option value="Not neutered" data-i18n="opt.Not neutered">Not spayed / neutered</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label data-i18n="pm.dob">Date of birth</label><input type="date" id="petDob" /></div>
+      <div class="field"><label data-i18n="pm.curWeight">Current weight (kg)</label><input type="number" step="0.1" id="petCurWeight" /></div>
+    </div>
+    <div class="modal-actions" style="justify-content:space-between;">
+      <button class="btn btn-danger" id="petDeleteBtn" style="display:none;" onclick="askDeletePet()"><i class="ti ti-trash"></i> <span data-i18n="pm.delete">Delete pet</span></button>
+      <div style="display:flex;gap:8px;margin-left:auto;">
+        <button class="btn btn-ghost" onclick="closeOverlay('petOverlay')" data-i18n="m.cancel">Cancel</button>
+        <button class="btn" onclick="savePet()" data-i18n="m.save">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Adjust photo (crop) -->
+<div class="overlay" id="cropOverlay" style="z-index:150;">
+  <div class="modal" style="max-width:360px;">
+    <h3 data-i18n="crop.title">Adjust photo</h3>
+    <div class="crop-viewport" id="cropViewport">
+      <img id="cropImg" class="crop-img" alt="" />
+    </div>
+    <p class="crop-hint" data-i18n="crop.hint">Drag to move • use the slider to zoom</p>
+    <div class="field">
+      <label data-i18n="crop.zoom">Zoom</label>
+      <input type="range" id="cropZoom" min="1" max="3" step="0.01" value="1" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="cancelCrop()" data-i18n="crop.cancel">Cancel</button>
+      <button class="btn" onclick="applyCrop()" data-i18n="crop.apply">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- Weight -->
+<div class="overlay" id="weightOverlay">
+  <div class="modal">
+    <h3 id="weightModalTitle" data-i18n="wm.add">Add weight record</h3>
+    <input type="hidden" id="weightEditIdx" value="-1" />
+    <div class="row">
+      <div class="field"><label data-i18n="wm.date">Date</label><input type="date" id="weightDate" /></div>
+      <div class="field"><label data-i18n="wm.value">Weight (kg)</label><input type="number" step="0.1" id="weightValue" /></div>
+    </div>
+    <div class="field"><label data-i18n="wm.cond">Body condition</label>
+      <select id="weightCondition">
+        <option value="Underweight" data-i18n="opt.Underweight">Underweight</option>
+        <option value="Ideal" selected data-i18n="opt.Ideal">Ideal</option>
+        <option value="Overweight" data-i18n="opt.Overweight">Overweight</option>
+        <option value="Obese" data-i18n="opt.Obese">Obese</option>
+      </select>
+    </div>
+    <div class="field"><label data-i18n="wm.note">Note</label><textarea id="weightNote"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('weightOverlay')" data-i18n="m.cancel">Cancel</button>
+      <button class="btn" onclick="saveWeight()" data-i18n="m.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vaccine -->
+<div class="overlay" id="vaccineOverlay">
+  <div class="modal">
+    <h3 id="vaccineModalTitle" data-i18n="vm.add">Add vaccine</h3>
+    <input type="hidden" id="vaccineEditIdx" value="-1" />
+    <div class="field"><label data-i18n="vm.name">Vaccine name</label><input type="text" id="vaccineName" /></div>
+    <div class="row">
+      <div class="field"><label data-i18n="vm.date">Date given</label><input type="date" id="vaccineDate" /></div>
+      <div class="field"><label data-i18n="vm.next">Next dose date</label><input type="date" id="vaccineNext" /></div>
+    </div>
+    <div class="field"><label data-i18n="vm.lot">Lot / manufacturer</label><input type="text" id="vaccineLot" /></div>
+    <div class="field"><label data-i18n="vm.vet">Veterinarian</label><input type="text" id="vaccineVet" /></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('vaccineOverlay')" data-i18n="m.cancel">Cancel</button>
+      <button class="btn" onclick="saveVaccine()" data-i18n="m.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vet visit -->
+<div class="overlay" id="vetVisitOverlay">
+  <div class="modal">
+    <h3 id="vetVisitModalTitle" data-i18n="vvm.add">New vet visit</h3>
+    <input type="hidden" id="vetVisitEditIdx" value="-1" />
+    <div class="row">
+      <div class="field"><label data-i18n="vvm.date">Date</label><input type="date" id="vetDate" /></div>
+      <div class="field"><label data-i18n="vvm.type">Visit type</label>
+        <select id="vetType">
+          <option value="General checkup" data-i18n="opt.General checkup">General checkup</option>
+          <option value="Emergency" data-i18n="opt.Emergency">Emergency</option>
+          <option value="Follow-up" data-i18n="opt.Follow-up">Follow-up</option>
+          <option value="Dental" data-i18n="opt.Dental">Dental</option>
+          <option value="Vaccination" data-i18n="opt.Vaccination">Vaccination</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="vvm.vet">Veterinarian</label><input type="text" id="vetName" /></div>
+    <div class="field"><label data-i18n="vvm.notes">Diagnosis / notes</label><textarea id="vetNotes"></textarea></div>
+    <div class="row">
+      <div class="field"><label id="vetCostLabel">Cost</label><input type="number" step="0.01" id="vetCost" /></div>
+      <div class="field"><label data-i18n="vvm.next">Next appointment</label><input type="date" id="vetNext" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('vetVisitOverlay')" data-i18n="m.cancel">Cancel</button>
+      <button class="btn" onclick="saveVetVisit()" data-i18n="m.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Food -->
+<div class="overlay" id="foodOverlay">
+  <div class="modal">
+    <h3 id="foodModalTitle" data-i18n="fm.add">Add food</h3>
+    <input type="hidden" id="foodEditIdx" value="-1" />
+    <div class="field"><label data-i18n="fm.type">Food type</label>
+      <select id="foodType" onchange="updateFoodBagUnit()">
+        <option value="Dry (kibble)" data-i18n="opt.Dry (kibble)">Dry (kibble)</option>
+        <option value="Wet (can/pouch)" data-i18n="opt.Wet (can/pouch)">Wet (can/pouch)</option>
+        <option value="Mixed" data-i18n="opt.Mixed">Mixed</option>
+        <option value="Homemade" data-i18n="opt.Homemade">Homemade</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="field"><label data-i18n="fm.brand">Brand</label><input type="text" id="foodBrand" /></div>
+      <div class="field"><label data-i18n="fm.line">Line / variety</label><input type="text" id="foodLine" /></div>
+    </div>
+    <div class="row">
+      <div class="field"><label data-i18n="fm.portion">Daily portion (g)</label><input type="number" step="1" id="foodPortion" /></div>
+      <div class="field"><label id="foodBagLabel">Bag weight (kg)</label><input type="number" step="0.1" id="foodBag" /></div>
+    </div>
+    <div class="field"><label data-i18n="fm.start">Start date</label><input type="date" id="foodStart" /></div>
+    <div class="field"><label data-i18n="fm.notes">Notes</label><textarea id="foodNotes"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('foodOverlay')" data-i18n="m.cancel">Cancel</button>
+      <button class="btn" onclick="saveFood()" data-i18n="m.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Grooming -->
+<div class="overlay" id="groomingOverlay">
+  <div class="modal">
+    <h3 id="groomingModalTitle" data-i18n="gmm.add">Add grooming record</h3>
+    <input type="hidden" id="groomingEditIdx" value="-1" />
+    <div class="row">
+      <div class="field"><label data-i18n="gmm.date">Date</label><input type="date" id="gmDate" /></div>
+      <div class="field"><label data-i18n="gmm.type">Type</label>
+        <select id="gmType">
+          <option value="Bath" data-i18n="opt.Bath">Bath</option>
+          <option value="Haircut" data-i18n="opt.Haircut">Haircut</option>
+          <option value="Nail trim" data-i18n="opt.Nail trim">Nail trim</option>
+          <option value="Dental cleaning" data-i18n="opt.Dental cleaning">Dental cleaning</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="gmm.place">Place / provider</label><input type="text" id="gmPlace" /></div>
+    <div class="row">
+      <div class="field"><label id="gmCostLabel">Cost</label><input type="number" step="0.01" id="gmCost" /></div>
+      <div class="field"><label data-i18n="gmm.next">Next appointment</label><input type="date" id="gmNext" /></div>
+    </div>
+    <div class="field"><label data-i18n="gmm.notes">Notes</label><textarea id="gmNotes"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('groomingOverlay')" data-i18n="m.cancel">Cancel</button>
+      <button class="btn" onclick="saveGrooming()" data-i18n="m.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Surgery -->
+<div class="overlay" id="surgeryOverlay">
+  <div class="modal">
+    <h3 id="surgeryModalTitle" data-i18n="sgm.add">Add surgery</h3>
+    <input type="hidden" id="surgeryEditIdx" value="-1" />
+    <div class="row">
+      <div class="field"><label data-i18n="sgm.date">Date</label><input type="date" id="sgDate" /></div>
+      <div class="field"><label data-i18n="sgm.name">Procedure</label><input type="text" id="sgName" /></div>
+    </div>
+    <div class="row">
+      <div class="field"><label data-i18n="sgm.surgeon">Surgeon / vet</label><input type="text" id="sgSurgeon" /></div>
+      <div class="field"><label data-i18n="sgm.clinic">Clinic</label><input type="text" id="sgClinic" /></div>
+    </div>
+    <div class="field"><label id="sgCostLabel">Cost</label><input type="number" step="0.01" id="sgCost" /></div>
+    <div class="field"><label data-i18n="sgm.notes">Notes / outcome</label><textarea id="sgNotes"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('surgeryOverlay')" data-i18n="m.cancel">Cancel</button>
+      <button class="btn" onclick="saveSurgery()" data-i18n="m.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Medical -->
+<div class="overlay" id="medicalOverlay">
+  <div class="modal">
+    <h3 id="medicalModalTitle" data-i18n="mm.add">Add medical record</h3>
+    <input type="hidden" id="medicalEditIdx" value="-1" />
+    <div class="row">
+      <div class="field"><label data-i18n="mm.type">Type</label>
+        <select id="medType">
+          <option value="Allergy" data-i18n="opt.Allergy">Allergy</option>
+          <option value="Chronic illness" data-i18n="opt.Chronic illness">Chronic illness</option>
+          <option value="Special condition" data-i18n="opt.Special condition">Special condition</option>
+          <option value="Episode" data-i18n="opt.Episode">Episode</option>
+          <option value="Past illness" data-i18n="opt.Past illness">Past illness</option>
+        </select>
+      </div>
+      <div class="field"><label data-i18n="mm.status">Status</label>
+        <select id="medStatus">
+          <option value="Active" data-i18n="opt.Active">Active</option>
+          <option value="Ongoing" data-i18n="opt.Ongoing">Ongoing</option>
+          <option value="Managed" data-i18n="opt.Managed">Managed</option>
+          <option value="Resolved" data-i18n="opt.Resolved">Resolved</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label data-i18n="mm.name">Condition name</label><input type="text" id="medName" /></div>
+    <div class="row">
+      <div class="field"><label data-i18n="mm.date">Diagnosis date</label><input type="date" id="medDate" /></div>
+      <div class="field"><label data-i18n="mm.vet">Diagnosed by</label><input type="text" id="medVet" /></div>
+    </div>
+    <div class="field"><label data-i18n="mm.desc">Description / clinical notes</label><textarea id="medDesc"></textarea></div>
+    <div class="field">
+      <label data-i18n="mm.meds">Medications</label>
+      <div id="medsContainer"></div>
+      <button class="add-med-btn" type="button" onclick="addMedBlock()"><i class="ti ti-plus"></i> <span data-i18n="mm.addMed">Add medication</span></button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOverlay('medicalOverlay')" data-i18n="m.cancel">Cancel</button>
+      <button class="btn" onclick="saveMedical()" data-i18n="m.save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm delete -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h4 data-i18n="cf.title">Delete record?</h4>
+    <p id="confirmMsg">This action cannot be undone.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" onclick="cancelConfirm()" data-i18n="m.cancel">Cancel</button>
+      <button class="btn btn-danger" id="confirmBtn" data-i18n="cf.delete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ I18N ============ */
+const T = {
+en: {
+  'nav.dashboard':'Dashboard','nav.medical':'Medical file','nav.weight':'Weight','nav.vaccines':'Vaccines','nav.vetvisits':'Vet visits','nav.food':'Food','nav.addpet':'Add pet','nav.nopets':'No pets yet','nav.editpet':'Edit current pet',
+  'top.backup':'Backup','top.backup.tip':'Download a JSON backup of all data','top.restore':'Restore','top.restore.tip':'Restore from a JSON backup','top.reset':'Reset','top.reset.tip':'Erase everything','top.export':'Export to PDF',
+  'page.dashboard.title':'Dashboard','page.dashboard.sub':"Quick overview of your pet's health.",'page.dashboard.subEmpty':'Add a pet to get started.',
+  'page.medical.title':'Medical file','page.medical.sub':'Allergies, conditions, and active medications.','page.medical.add':'Add condition',
+  'page.weight.title':'Weight','page.weight.sub':'Track changes over time.','page.weight.add':'Add',
+  'page.vaccines.title':'Vaccines','page.vaccines.sub':'Record of administered vaccines and upcoming doses.','page.vaccines.add':'Add',
+  'page.vetvisits.title':'Vet visits','page.vetvisits.sub':'History of appointments and exams.','page.vetvisits.add':'New visit',
+  'page.food.title':'Food','page.food.sub':'Brands, portions, and estimated bag duration.','page.food.add':'Add',
+  'dash.curWeight':'Current weight','dash.nextVaccine':'Next vaccine','dash.lastVisit':'Last vet visit','dash.conditions':'Conditions',
+  'dash.noPrev':'No previous record','dash.noChange':'No change','dash.vsPrev':'vs previous','dash.noUpcoming':'No upcoming doses','dash.noVisits':'No visits yet',
+  'dash.alerts':'Active alerts','dash.recent':'Recent activity','dash.history':'Weight history','dash.noActivity':'No activity yet.','dash.noWeights':'No weight records yet.','dash.allGood':'No alerts. Everything looks good!',
+  'weight.current':'Current','weight.lowest':'Lowest','weight.highest':'Highest','weight.trend':'Trend','weight.records':'Records','weight.noChart':'No data to chart yet.','weight.empty.title':'No records','weight.empty.text':'Click "Add" to log your first weight.',
+  'weight.col.date':'Date','weight.col.weight':'Weight','weight.col.condition':'Body condition','weight.col.note':'Note',
+  'vac.history':'History','vac.upcoming':'Upcoming (next %d days)','vac.empty.title':'No vaccines','vac.empty.text':'Click "Add" to log the first one.','vac.given':'Given','vac.next':'Next','vac.lot':'Lot','vac.noUpcoming60':'No upcoming doses in the next %d days.',
+  'vac.badge.uptodate':'Up to date','vac.badge.duesoon':'Due soon','vac.badge.quarter':'This quarter','vac.badge.expired':'Expired','vac.badge.nonext':'No next dose',
+  'vv.visits':'Visits','vv.empty.title':'No visits yet','vv.empty.text':'Click "New visit" to add one.','vv.col.date':'Date','vv.col.type':'Type','vv.col.vet':'Vet','vv.col.notes':'Diagnosis / notes','vv.col.cost':'Cost',
+  'food.empty.title':'No food entries','food.empty.text':'Click "Add" to log the current diet.','food.daily':'Daily portion','food.bag':'Bag weight','food.bagWet':'Can/pouch weight','food.estDays':'Estimated duration','food.started':'Started','food.current':'Current diet',
+  'med.allergies':'Allergies','med.conditions':'Conditions / diseases','med.activeMeds':'Active medications','med.empty.title':'No medical records','med.empty.text':'Click "Add condition" to start.','med.dx':'Dx','med.vet':'Vet','med.clinical':'Clinical notes','med.medications':'Medications',
+  'm.cancel':'Cancel','m.save':'Save','m.delete':'Delete',
+  'pm.add':'Add pet','pm.edit':'Edit pet','pm.name':'Name','pm.species':'Species','pm.sex':'Sex','pm.breed':'Breed','pm.dob':'Date of birth','pm.curWeight':'Current weight (kg)','pm.neutered':'Spayed / neutered','pm.delete':'Delete pet','pm.photo':'Photo','pm.uploadPhoto':'Upload photo','pm.removePhoto':'Remove',
+  'opt.Dog':'Dog','opt.Cat':'Cat','opt.Male':'Male','opt.Female':'Female','opt.Unknown':'Unknown','opt.Neutered':'Spayed / neutered','opt.Not neutered':'Not spayed / neutered',
+  'wm.add':'Add weight record','wm.edit':'Edit weight record','wm.date':'Date','wm.value':'Weight (kg)','wm.cond':'Body condition','wm.note':'Note',
+  'opt.Underweight':'Underweight','opt.Ideal':'Ideal','opt.Overweight':'Overweight','opt.Obese':'Obese',
+  'vm.add':'Add vaccine','vm.edit':'Edit vaccine','vm.name':'Vaccine name','vm.date':'Date given','vm.next':'Next dose date','vm.lot':'Lot / manufacturer','vm.vet':'Veterinarian',
+  'vvm.add':'New vet visit','vvm.edit':'Edit vet visit','vvm.date':'Date','vvm.type':'Visit type','vvm.vet':'Veterinarian','vvm.notes':'Diagnosis / notes','vvm.cost':'Cost','vvm.next':'Next appointment',
+  'opt.General checkup':'General checkup','opt.Emergency':'Emergency','opt.Follow-up':'Follow-up','opt.Surgery':'Surgery','opt.Dental':'Dental','opt.Vaccination':'Vaccination',
+  'fm.add':'Add food','fm.edit':'Edit food','fm.type':'Food type','fm.brand':'Brand','fm.line':'Line / variety','fm.portion':'Daily portion (g)','fm.bag':'Bag weight (kg)','fm.bagWet':'Can/pouch weight (g)','fm.start':'Start date','fm.notes':'Notes',
+  'opt.Dry (kibble)':'Dry (kibble)','opt.Wet (can/pouch)':'Wet (can/pouch)','opt.Mixed':'Mixed','opt.Homemade':'Homemade',
+  'mm.add':'Add medical record','mm.edit':'Edit medical record','mm.type':'Type','mm.status':'Status','mm.name':'Condition name','mm.date':'Diagnosis date','mm.vet':'Diagnosed by','mm.desc':'Description / clinical notes','mm.meds':'Medications','mm.addMed':'Add medication','mm.medName':'Medication name','mm.dose':'Dose','mm.frequency':'Frequency','mm.route':'Route','mm.medStatus':'Status','mm.medNotes':'Notes',
+  'opt.Allergy':'Allergy','opt.Chronic illness':'Chronic illness','opt.Special condition':'Special condition','opt.Episode':'Episode','opt.Past illness':'Past illness',
+  'opt.Active':'Active','opt.Ongoing':'Ongoing','opt.Managed':'Managed','opt.Resolved':'Resolved','opt.Completed':'Completed',
+  'opt.Oral':'Oral','opt.Topical':'Topical','opt.Injectable':'Injectable','opt.Oral (powder in food)':'Oral (powder in food)','opt.Ophthalmic':'Ophthalmic','opt.Otic':'Otic',
+  'cf.title':'Delete record?','cf.delete':'Delete',
+  'a.needName':'Please enter a name.','a.needPet':'Add a pet first.','a.noPet':'No pet selected.','a.needDateWeight':'Date and weight are required.','a.needNameDate':'Name and date given are required.','a.needDate':'Date is required.','a.needBrand':'Brand is required.','a.needCond':'Condition name is required.','a.needProcedure':'Procedure name is required.','a.restoreConfirm':'Restoring will replace all current data. Continue?','a.restoreBad':'Invalid backup file: missing "pets" array.','a.restoreFail':'Could not restore: ','a.restoreOk':'Backup restored successfully.',
+  'nav.grooming':'Grooming',
+  'page.grooming.title':'Grooming & hygiene','page.grooming.sub':'Baths, haircuts, nail trims, and dental cleaning.','page.grooming.add':'Add',
+  'gm.history':'History','gm.upcoming':'Upcoming (next %d days)','gm.noUpcoming60':'No upcoming appointments in the next %d days.','gm.empty.title':'No grooming records','gm.empty.text':'Click "Add" to log a bath, haircut, nail trim, or dental cleaning.',
+  'gm.col.date':'Date','gm.col.type':'Type','gm.col.place':'Place / provider','gm.col.cost':'Cost','gm.col.notes':'Notes',
+  'gmm.add':'Add grooming record','gmm.edit':'Edit grooming record','gmm.date':'Date','gmm.type':'Type','gmm.place':'Place / provider','gmm.cost':'Cost','gmm.next':'Next appointment','gmm.notes':'Notes',
+  'sg.title':'Surgeries','sg.add':'Add surgery','sg.empty.title':'No surgeries logged','sg.empty.text':'Click "Add surgery" to record a procedure.','sg.col.date':'Date','sg.col.name':'Procedure','sg.col.surgeon':'Surgeon','sg.col.clinic':'Clinic','sg.col.cost':'Cost','sg.col.notes':'Notes',
+  'sgm.add':'Add surgery','sgm.edit':'Edit surgery','sgm.date':'Date','sgm.name':'Procedure','sgm.surgeon':'Surgeon / vet','sgm.clinic':'Clinic','sgm.cost':'Cost','sgm.notes':'Notes / outcome',
+  'opt.Bath':'Bath','opt.Haircut':'Haircut','opt.Nail trim':'Nail trim','opt.Dental cleaning':'Dental cleaning',
+  'crop.title':'Adjust photo','crop.hint':'Drag to move • use the slider to zoom','crop.zoom':'Zoom','crop.apply':'Apply','crop.cancel':'Cancel',
+  'pdf.born':'Born','pdf.healthRecord':'Health Record','startNote':'Initial weight'
+},
+es: {
+  'nav.dashboard':'Panel','nav.medical':'Historial médico','nav.weight':'Peso','nav.vaccines':'Vacunas','nav.vetvisits':'Consultas','nav.food':'Alimentación','nav.addpet':'Agregar mascota','nav.nopets':'Sin mascotas','nav.editpet':'Editar mascota actual',
+  'top.backup':'Respaldo','top.backup.tip':'Descargar un respaldo JSON con todos los datos','top.restore':'Restaurar','top.restore.tip':'Restaurar desde un respaldo JSON','top.reset':'Reiniciar','top.reset.tip':'Borrar todo','top.export':'Exportar a PDF',
+  'page.dashboard.title':'Panel','page.dashboard.sub':'Vista rápida de la salud de tu mascota.','page.dashboard.subEmpty':'Agrega una mascota para comenzar.',
+  'page.medical.title':'Historial médico','page.medical.sub':'Alergias, padecimientos y medicamentos activos.','page.medical.add':'Agregar padecimiento',
+  'page.weight.title':'Peso','page.weight.sub':'Lleva el registro de los cambios.','page.weight.add':'Agregar',
+  'page.vaccines.title':'Vacunas','page.vaccines.sub':'Registro de vacunas aplicadas y próximas dosis.','page.vaccines.add':'Agregar',
+  'page.vetvisits.title':'Consultas veterinarias','page.vetvisits.sub':'Historial de citas y exámenes.','page.vetvisits.add':'Nueva consulta',
+  'page.food.title':'Alimentación','page.food.sub':'Marcas, porciones y duración estimada de la bolsa.','page.food.add':'Agregar',
+  'dash.curWeight':'Peso actual','dash.nextVaccine':'Próxima vacuna','dash.lastVisit':'Última consulta','dash.conditions':'Padecimientos',
+  'dash.noPrev':'Sin registro previo','dash.noChange':'Sin cambio','dash.vsPrev':'vs anterior','dash.noUpcoming':'No hay dosis próximas','dash.noVisits':'Sin consultas',
+  'dash.alerts':'Alertas activas','dash.recent':'Actividad reciente','dash.history':'Historial de peso','dash.noActivity':'Aún no hay actividad.','dash.noWeights':'Aún no hay registros de peso.','dash.allGood':'Sin alertas. ¡Todo en orden!',
+  'weight.current':'Actual','weight.lowest':'Más bajo','weight.highest':'Más alto','weight.trend':'Tendencia','weight.records':'Registros','weight.noChart':'Aún no hay datos para graficar.','weight.empty.title':'Sin registros','weight.empty.text':'Haz clic en "Agregar" para registrar el primer peso.',
+  'weight.col.date':'Fecha','weight.col.weight':'Peso','weight.col.condition':'Condición corporal','weight.col.note':'Nota',
+  'vac.history':'Historial','vac.upcoming':'Próximas (%d días)','vac.empty.title':'Sin vacunas','vac.empty.text':'Haz clic en "Agregar" para registrar la primera.','vac.given':'Aplicada','vac.next':'Próxima','vac.lot':'Lote','vac.noUpcoming60':'No hay dosis próximas en los siguientes %d días.',
+  'vac.badge.uptodate':'Al día','vac.badge.duesoon':'Próxima','vac.badge.quarter':'Este trimestre','vac.badge.expired':'Vencida','vac.badge.nonext':'Sin próxima dosis',
+  'vv.visits':'Consultas','vv.empty.title':'Sin consultas','vv.empty.text':'Haz clic en "Nueva consulta" para agregar una.','vv.col.date':'Fecha','vv.col.type':'Tipo','vv.col.vet':'Veterinario','vv.col.notes':'Diagnóstico / notas','vv.col.cost':'Costo',
+  'food.empty.title':'Sin entradas de alimentación','food.empty.text':'Haz clic en "Agregar" para registrar la dieta actual.','food.daily':'Porción diaria','food.bag':'Peso de la bolsa','food.bagWet':'Peso del sobre/lata','food.estDays':'Duración estimada','food.started':'Inicio','food.current':'Dieta actual',
+  'med.allergies':'Alergias','med.conditions':'Padecimientos / enfermedades','med.activeMeds':'Medicamentos activos','med.empty.title':'Sin registros médicos','med.empty.text':'Haz clic en "Agregar padecimiento" para comenzar.','med.dx':'Dx','med.vet':'Veterinario','med.clinical':'Notas clínicas','med.medications':'Medicamentos',
+  'm.cancel':'Cancelar','m.save':'Guardar','m.delete':'Eliminar',
+  'pm.add':'Agregar mascota','pm.edit':'Editar mascota','pm.name':'Nombre','pm.species':'Especie','pm.sex':'Sexo','pm.breed':'Raza','pm.dob':'Fecha de nacimiento','pm.curWeight':'Peso actual (kg)','pm.neutered':'Esterilización','pm.delete':'Eliminar mascota','pm.photo':'Foto','pm.uploadPhoto':'Subir foto','pm.removePhoto':'Quitar',
+  'opt.Dog':'Perro','opt.Cat':'Gato','opt.Male':'Macho','opt.Female':'Hembra','opt.Unknown':'Se desconoce','opt.Neutered':'Esterilizado/a','opt.Not neutered':'Sin esterilizar',
+  'wm.add':'Agregar peso','wm.edit':'Editar peso','wm.date':'Fecha','wm.value':'Peso (kg)','wm.cond':'Condición corporal','wm.note':'Nota',
+  'opt.Underweight':'Bajo peso','opt.Ideal':'Ideal','opt.Overweight':'Sobrepeso','opt.Obese':'Obeso',
+  'vm.add':'Agregar vacuna','vm.edit':'Editar vacuna','vm.name':'Nombre de la vacuna','vm.date':'Fecha de aplicación','vm.next':'Fecha de próxima dosis','vm.lot':'Lote / fabricante','vm.vet':'Veterinario',
+  'vvm.add':'Nueva consulta','vvm.edit':'Editar consulta','vvm.date':'Fecha','vvm.type':'Tipo de consulta','vvm.vet':'Veterinario','vvm.notes':'Diagnóstico / notas','vvm.cost':'Costo','vvm.next':'Próxima cita',
+  'opt.General checkup':'Revisión general','opt.Emergency':'Emergencia','opt.Follow-up':'Seguimiento','opt.Surgery':'Cirugía','opt.Dental':'Dental','opt.Vaccination':'Vacunación',
+  'fm.add':'Agregar alimento','fm.edit':'Editar alimento','fm.type':'Tipo de alimento','fm.brand':'Marca','fm.line':'Línea / variedad','fm.portion':'Porción diaria (g)','fm.bag':'Peso de la bolsa (kg)','fm.bagWet':'Peso del sobre/lata (g)','fm.start':'Fecha de inicio','fm.notes':'Notas',
+  'opt.Dry (kibble)':'Seco (croqueta)','opt.Wet (can/pouch)':'Húmedo (lata/sobre)','opt.Mixed':'Mixto','opt.Homemade':'Casero',
+  'mm.add':'Agregar registro médico','mm.edit':'Editar registro médico','mm.type':'Tipo','mm.status':'Estado','mm.name':'Nombre del padecimiento','mm.date':'Fecha de diagnóstico','mm.vet':'Diagnosticado por','mm.desc':'Descripción / notas clínicas','mm.meds':'Medicamentos','mm.addMed':'Agregar medicamento','mm.medName':'Nombre del medicamento','mm.dose':'Dosis','mm.frequency':'Frecuencia','mm.route':'Vía','mm.medStatus':'Estado','mm.medNotes':'Notas',
+  'opt.Allergy':'Alergia','opt.Chronic illness':'Enfermedad crónica','opt.Special condition':'Condición especial','opt.Episode':'Episodio','opt.Past illness':'Enfermedad pasada',
+  'opt.Active':'Activo','opt.Ongoing':'En curso','opt.Managed':'Controlado','opt.Resolved':'Resuelto','opt.Completed':'Completado',
+  'opt.Oral':'Oral','opt.Topical':'Tópica','opt.Injectable':'Inyectable','opt.Oral (powder in food)':'Oral (polvo en comida)','opt.Ophthalmic':'Oftálmica','opt.Otic':'Ótica',
+  'cf.title':'¿Eliminar registro?','cf.delete':'Eliminar',
+  'a.needName':'Por favor ingresa un nombre.','a.needPet':'Agrega una mascota primero.','a.noPet':'No hay mascota seleccionada.','a.needDateWeight':'La fecha y el peso son obligatorios.','a.needNameDate':'El nombre y la fecha de aplicación son obligatorios.','a.needDate':'La fecha es obligatoria.','a.needBrand':'La marca es obligatoria.','a.needCond':'El nombre del padecimiento es obligatorio.','a.needProcedure':'El nombre del procedimiento es obligatorio.','a.restoreConfirm':'Restaurar reemplazará todos los datos actuales. ¿Continuar?','a.restoreBad':'Archivo de respaldo inválido: falta el arreglo "pets".','a.restoreFail':'No se pudo restaurar: ','a.restoreOk':'Respaldo restaurado con éxito.',
+  'nav.grooming':'Higiene',
+  'page.grooming.title':'Higiene y cuidado','page.grooming.sub':'Baños, peluquería, corte de uñas y limpieza dental.','page.grooming.add':'Agregar',
+  'gm.history':'Historial','gm.upcoming':'Próximas (%d días)','gm.noUpcoming60':'No hay citas próximas en los siguientes %d días.','gm.empty.title':'Sin registros de higiene','gm.empty.text':'Haz clic en "Agregar" para registrar un baño, peluquería, corte de uñas o limpieza dental.',
+  'gm.col.date':'Fecha','gm.col.type':'Tipo','gm.col.place':'Lugar / proveedor','gm.col.cost':'Costo','gm.col.notes':'Notas',
+  'gmm.add':'Agregar registro de higiene','gmm.edit':'Editar registro de higiene','gmm.date':'Fecha','gmm.type':'Tipo','gmm.place':'Lugar / proveedor','gmm.cost':'Costo','gmm.next':'Próxima cita','gmm.notes':'Notas',
+  'sg.title':'Cirugías','sg.add':'Agregar cirugía','sg.empty.title':'Sin cirugías registradas','sg.empty.text':'Haz clic en "Agregar cirugía" para registrar un procedimiento.','sg.col.date':'Fecha','sg.col.name':'Procedimiento','sg.col.surgeon':'Cirujano','sg.col.clinic':'Clínica','sg.col.cost':'Costo','sg.col.notes':'Notas',
+  'sgm.add':'Agregar cirugía','sgm.edit':'Editar cirugía','sgm.date':'Fecha','sgm.name':'Procedimiento','sgm.surgeon':'Cirujano / veterinario','sgm.clinic':'Clínica','sgm.cost':'Costo','sgm.notes':'Notas / resultado',
+  'opt.Bath':'Baño','opt.Haircut':'Peluquería','opt.Nail trim':'Corte de uñas','opt.Dental cleaning':'Limpieza dental',
+  'crop.title':'Ajustar foto','crop.hint':'Arrastra para mover • usa el control para acercar','crop.zoom':'Zoom','crop.apply':'Aplicar','crop.cancel':'Cancelar',
+  'pdf.born':'Nacido','pdf.healthRecord':'Historial de salud','startNote':'Peso inicial'
+}};
+
+function t(key){ return String((T[lang] && T[lang][key]) || T.en[key] || key).replace('%d', ALERT_WINDOW_DAYS); }
+function tOpt(value){ return t('opt.' + value) || value; }
+
+/* plurals (handled inline) */
+function nDays(n){ return lang==='es' ? (n+' día'+(n===1?'':'s')) : (n+' day'+(n===1?'':'s')); }
+function nDaysAgo(n){ return lang==='es' ? ('hace '+n+'d') : (n+'d ago'); }
+function nActiveMeds(n){
+  if(lang==='es') return n+' medicamento'+(n===1?'':'s')+' activo'+(n===1?'':'s');
+  return n+' active medication'+(n===1?'':'s');
+}
+function nActiveMedsShort(n){
+  if(lang==='es') return n+' med'+(n===1?'':'s')+' activo'+(n===1?'':'s');
+  return n+' active med'+(n===1?'':'s');
+}
+function fmtVacAlert(name, n){
+  if(lang==='es') return `La vacuna "${name}" vence en ${n} día${n===1?'':'s'}.`;
+  return `Vaccine "${name}" is due in ${n} day${n===1?'':'s'}.`;
+}
+function fmtMedAlert(name, cond){
+  if(lang==='es') return `Medicamento diario: ${name} (${cond})`;
+  return `Daily medication: ${name} (${cond})`;
+}
+function fmtUpcomingItem(name, dateStr, n){
+  if(lang==='es') return `<strong>${name}</strong> — vence ${dateStr} (${n} día${n===1?'':'s'})`;
+  return `<strong>${name}</strong> — due ${dateStr} (${n} day${n===1?'':'s'})`;
+}
+function fmtDayOf(a,b){
+  if(lang==='es') return `Día ${a} de ~${b} días`;
+  return `Day ${a} of ~${b} days`;
+}
+function fmtEvtWeight(w){ return (lang==='es'?'Peso registrado: ':'Weight logged: ') + w.toFixed(1) + ' kg'; }
+function fmtEvtVac(n){ return (lang==='es'?'Vacuna: ':'Vaccine: ') + n; }
+function fmtEvtVisit(t){ return (lang==='es'?'Consulta: ':'Vet visit: ') + tOpt(t); }
+function fmtEvtGroom(type){ return (lang==='es'?'Higiene: ':'Grooming: ') + tOpt(type); }
+function fmtGroomAlert(type, n){ return lang==='es' ? `${tOpt(type)} programado en ${n} día${n===1?'':'s'}.` : `${tOpt(type)} scheduled in ${n} day${n===1?'':'s'}.`; }
+function fmtDeleteX(x){ return lang==='es' ? `¿Eliminar "${x}"? Esta acción no se puede deshacer.` : `Delete "${x}"? This action cannot be undone.`; }
+function fmtDeletePet(x){ return lang==='es' ? `¿Eliminar a "${x}" y todos sus registros? Esta acción no se puede deshacer.` : `Delete "${x}" and all of their records? This action cannot be undone.`; }
+function fmtReset(){ return lang==='es' ? '¿Borrar TODAS las mascotas y TODOS los registros? Esto vaciará PetLog por completo y no se puede deshacer.' : 'Erase ALL pets and ALL records? This will completely empty PetLog and cannot be undone.'; }
+function fmtPdfTitle(name){ return name + ' — ' + t('pdf.healthRecord'); }
+function fmtPdfFooter(date){ return (lang==='es'?'Generado por PetLog — ':'Generated by PetLog — ') + date; }
+function fmtDelta(d){
+  if(d === 0) return t('dash.noChange');
+  const s = (d>0?'+':'') + d.toFixed(1) + ' kg ' + t('dash.vsPrev');
+  return s;
+}
+function fmtLastVisit(n){ return nDaysAgo(n); }
+
+/* ============ CURRENCY ============ */
+const CURRENCIES = [
+  {code:'USD', symbol:'$',  name:'US Dollar'},
+  {code:'EUR', symbol:'€',  name:'Euro'},
+  {code:'GBP', symbol:'£',  name:'British Pound'},
+  {code:'MXN', symbol:'$',  name:'Peso mexicano'},
+  {code:'JPY', symbol:'¥',  name:'Japanese Yen'},
+  {code:'CAD', symbol:'C$', name:'Canadian Dollar'},
+  {code:'AUD', symbol:'A$', name:'Australian Dollar'},
+  {code:'BRL', symbol:'R$', name:'Real brasileño'},
+  {code:'ARS', symbol:'$',  name:'Peso argentino'},
+  {code:'CLP', symbol:'$',  name:'Peso chileno'},
+  {code:'COP', symbol:'$',  name:'Peso colombiano'},
+  {code:'PEN', symbol:'S/', name:'Sol peruano'},
+  {code:'CHF', symbol:'CHF',name:'Swiss Franc'},
+  {code:'CNY', symbol:'¥',  name:'Chinese Yuan'},
+  {code:'INR', symbol:'₹',  name:'Indian Rupee'}
+];
+function currencySymbol(){ const c = CURRENCIES.find(x=>x.code===currency); return c?c.symbol:'$'; }
+function currencyCode(){ return currency; }
+function fmtMoney(n){
+  if(n == null || isNaN(n)) return '—';
+  return currencySymbol() + Number(n).toFixed(2);
+}
+
+/* ============ STATE ============ */
+const STORAGE_KEY = 'petlog_data';
+const ALERT_WINDOW_DAYS = 30; // unified window for dashboard alerts AND section "upcoming" lists
+let pets = [];
+let currentPetId = null;
+let currentSection = 'dashboard';
+let lang = 'en';
+let currency = 'USD';
+let weightChart = null;
+let dashChart = null;
+let pendingDelete = null;
+let petPhotoData = null;
+let cropImgEl=null, cropNW=0, cropNH=0, cropV=0, cropCover=1, cropScale=1, cropOffsetX=0, cropOffsetY=0, cropDragging=false, cropStartX=0, cropStartY=0, cropBaseX=0, cropBaseY=0;
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+function loadData(){
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if(stored){
+    try{
+      const parsed = JSON.parse(stored);
+      pets = parsed.pets || [];
+      pets.forEach(p=>{ if(!Array.isArray(p.grooming)) p.grooming=[]; if(!Array.isArray(p.surgeries)) p.surgeries=[]; });
+      currentPetId = parsed.currentPetId || (pets[0] && pets[0].id) || null;
+      lang = parsed.lang || (navigator.language && navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
+      currency = parsed.currency || 'USD';
+    }catch(e){ pets = []; }
+  } else {
+    lang = (navigator.language && navigator.language.toLowerCase().startsWith('es')) ? 'es' : 'en';
+  }
+}
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({pets, currentPetId, lang, currency}));
+  }catch(e){
+    alert(lang==='es'
+      ? 'No se pudo guardar: el almacenamiento del navegador está lleno. Intenta usar fotos más pequeñas o eliminar algunos registros.'
+      : 'Could not save: browser storage is full. Try using smaller photos or removing some records.');
+  }
+}
+function currentPet(){ return pets.find(p => p.id === currentPetId); }
+
+/* ============ HELPERS ============ */
+function fmtDate(s){
+  if(!s) return '—';
+  const d = new Date(s + 'T00:00:00');
+  if(isNaN(d)) return s;
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd = String(d.getDate()).padStart(2,'0');
+  return `${mm}/${dd}/${d.getFullYear()}`;
+}
+function daysBetween(a,b){ return Math.round((new Date(a) - new Date(b)) / 86400000); }
+function daysUntil(s){ if(!s) return null; return daysBetween(s, new Date().toISOString().slice(0,10)); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function escapeHTML(s){
+  if(s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+/* ============ I18N APPLY ============ */
+function applyI18n(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
+  });
+}
+
+/* ============ PET SELECTOR / NAV ============ */
+function refreshPetSelector(){
+  const sel = document.getElementById('petSelector');
+  if(pets.length === 0){
+    sel.innerHTML = `<option value="">${t('nav.nopets')}</option>`;
+  } else {
+    sel.innerHTML = pets.map(p => `<option value="${p.id}" ${p.id===currentPetId?'selected':''}>${escapeHTML(p.name)}</option>`).join('');
+  }
+  const p = currentPet();
+  document.getElementById('petHeader').textContent = p ? p.name : 'PetLog';
+  const av = document.getElementById('petAvatar');
+  if(p && p.photo){ av.style.display='block'; av.style.backgroundImage=`url(${p.photo})`; }
+  else { av.style.display='none'; av.style.backgroundImage=''; }
+  if(p){
+    document.getElementById('dashboardSub').textContent = `${tOpt(p.species)}${p.breed?' • '+p.breed:''}${p.sex?' • '+tOpt(p.sex):''}${p.neutered&&p.neutered!=='Unknown'?' • '+tOpt(p.neutered):''}`;
+  } else {
+    document.getElementById('dashboardSub').textContent = t('page.dashboard.subEmpty');
+  }
+}
+function switchPet(id){
+  if(!id) return;
+  currentPetId = id;
+  saveData(); refreshPetSelector(); renderCurrent();
+}
+function toggleSidebar(){
+  const open = document.querySelector('.sidebar').classList.toggle('open');
+  document.getElementById('sidebarBackdrop').classList.toggle('visible');
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeSidebar(){
+  document.querySelector('.sidebar').classList.remove('open');
+  document.getElementById('sidebarBackdrop').classList.remove('visible');
+  document.body.style.overflow = '';
+}
+function showSection(name){
+  currentSection = name;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.section === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
+  if(window.innerWidth <= 768) closeSidebar();
+  renderCurrent();
+}
+function renderCurrent(){
+  if(!currentPet()){ renderEmptyAllSections(); return; }
+  if(currentSection==='dashboard') renderDashboard();
+  if(currentSection==='medical') renderMedical();
+  if(currentSection==='weight') renderWeight();
+  if(currentSection==='vaccines') renderVaccines();
+  if(currentSection==='vetvisits') renderVetVisits();
+  if(currentSection==='food') renderFood();
+  if(currentSection==='grooming') renderGrooming();
+}
+function renderEmptyAllSections(){
+  const empty = (icon, title, text) => `<div class="empty"><i class="ti ${icon}"></i><h3>${title}</h3><p>${text}</p></div>`;
+  const noPetTitle = lang==='es'?'Aún no hay mascota':'No pet yet';
+  const noPetText = lang==='es'?'Haz clic en "Agregar mascota" en la barra lateral para comenzar.':'Click "Add pet" in the sidebar to get started.';
+  const addFirst = lang==='es'?'Agrega una mascota primero.':'Add a pet first.';
+  document.getElementById('dashboardContent').innerHTML = empty('ti-paw', noPetTitle, noPetText);
+  document.getElementById('medicalContent').innerHTML = empty('ti-heart-rate-monitor', t('med.empty.title'), addFirst);
+  document.getElementById('weightContent').innerHTML = empty('ti-scale', t('weight.empty.title'), addFirst);
+  document.getElementById('vaccinesContent').innerHTML = empty('ti-vaccine', t('vac.empty.title'), addFirst);
+  document.getElementById('vetvisitsContent').innerHTML = empty('ti-stethoscope', t('vv.empty.title'), addFirst);
+  document.getElementById('foodContent').innerHTML = empty('ti-bowl', t('food.empty.title'), addFirst);
+  document.getElementById('groomingContent').innerHTML = empty('ti-bath', t('gm.empty.title'), addFirst);
+}
+
+/* ============ DASHBOARD ============ */
+function renderDashboard(){
+  const p = currentPet();
+  const weights = [...p.weights].sort((a,b)=> a.date.localeCompare(b.date));
+  const cur = weights[weights.length-1];
+  const prev = weights[weights.length-2];
+  const delta = (cur && prev) ? (cur.weight - prev.weight) : null;
+  const curStr = cur ? `${cur.weight.toFixed(1)} kg` : '—';
+  const deltaStr = delta == null ? t('dash.noPrev') : fmtDelta(delta);
+
+  const upcoming = p.vaccines.filter(v=>v.next).map(v=>({...v, days:daysUntil(v.next)})).filter(v=>v.days!==null && v.days>=0).sort((a,b)=>a.days-b.days);
+  const nextVac = upcoming[0];
+  const nextStr = nextVac ? `${nextVac.days}d` : '—';
+  const nextSub = nextVac ? `${nextVac.name} • ${fmtDate(nextVac.next)}` : t('dash.noUpcoming');
+
+  const visits = [...p.vetVisits].sort((a,b)=>b.date.localeCompare(a.date));
+  const lastVisit = visits[0];
+  const lastVisitStr = lastVisit ? nDaysAgo(daysBetween(todayStr(), lastVisit.date)) : '—';
+  const lastVisitSub = lastVisit ? `${tOpt(lastVisit.type)} • ${fmtDate(lastVisit.date)}` : t('dash.noVisits');
+
+  const condCount = p.medical.length;
+  const activeMeds = p.medical.flatMap(m=>m.medications||[]).filter(m=>m.status==='Active').length;
+
+  const alerts = [];
+  upcoming.forEach(v=>{
+    if(v.days<=ALERT_WINDOW_DAYS) alerts.push({cls:'warn', icon:'ti-vaccine', text:fmtVacAlert(escapeHTML(v.name), v.days)});
+  });
+  (p.grooming||[]).filter(g=>g.next).map(g=>({...g, days:daysUntil(g.next)})).filter(g=>g.days!==null && g.days>=0 && g.days<=ALERT_WINDOW_DAYS).forEach(g=>{
+    alerts.push({cls:'info', icon:(GROOM_STYLE[g.type]||{}).icon||'ti-bath', text:fmtGroomAlert(g.type, g.days)});
+  });
+  p.medical.forEach(m=>{
+    (m.medications||[]).forEach(med=>{
+      if(med.status==='Active' && /day|daily|24|once a day|diari|al d[ií]a/i.test(med.frequency||'')){
+        alerts.push({cls:'info', icon:'ti-pill', text:fmtMedAlert(escapeHTML(med.name), escapeHTML(m.name))});
+      }
+    });
+  });
+  if(alerts.length === 0) alerts.push({cls:'ok', icon:'ti-circle-check', text:t('dash.allGood')});
+
+  const events = [];
+  weights.slice(-5).forEach(w=>events.push({icon:'ti-scale', text:fmtEvtWeight(w.weight), date:w.date}));
+  p.vaccines.slice(-5).forEach(v=>events.push({icon:'ti-vaccine', text:fmtEvtVac(v.name), date:v.date}));
+  p.vetVisits.slice(-5).forEach(v=>events.push({icon:'ti-stethoscope', text:fmtEvtVisit(v.type), date:v.date}));
+  (p.grooming||[]).slice(-5).forEach(g=>events.push({icon:(GROOM_STYLE[g.type]||{}).icon||'ti-bath', text:fmtEvtGroom(g.type), date:g.date}));
+  events.sort((a,b)=>b.date.localeCompare(a.date));
+
+  document.getElementById('dashboardContent').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-card stat-sage"><div class="stat-label">${t('dash.curWeight')}</div><div class="stat-value">${curStr}</div><div class="stat-sub">${escapeHTML(deltaStr)}</div></div>
+      <div class="stat-card stat-blue"><div class="stat-label">${t('dash.nextVaccine')}</div><div class="stat-value">${nextStr}</div><div class="stat-sub">${escapeHTML(nextSub)}</div></div>
+      <div class="stat-card stat-coral"><div class="stat-label">${t('dash.lastVisit')}</div><div class="stat-value">${lastVisitStr}</div><div class="stat-sub">${escapeHTML(lastVisitSub)}</div></div>
+      <div class="stat-card stat-lavender"><div class="stat-label">${t('dash.conditions')}</div><div class="stat-value">${condCount}</div><div class="stat-sub">${nActiveMeds(activeMeds)}</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-bell"></i> ${t('dash.alerts')}</div>
+        ${alerts.map(a=>`<div class="alert alert-${a.cls}"><i class="ti ${a.icon}"></i><span>${a.text}</span></div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-history"></i> ${t('dash.recent')}</div>
+        ${events.length===0 ? `<div class="empty"><p>${t('dash.noActivity')}</p></div>` : events.slice(0,6).map(e=>`
+          <div class="activity-item"><i class="ti ${e.icon}"></i><span>${escapeHTML(e.text)}</span><span class="activity-date">${fmtDate(e.date)}</span></div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-bar"></i> ${t('dash.history')}</div>
+      ${weights.length===0 ? `<div class="empty"><p>${t('dash.noWeights')}</p></div>` : '<div class="mini-chart-wrap"><canvas id="dashChart"></canvas></div>'}
+    </div>
+  `;
+
+  if(weights.length > 0){
+    const last6 = weights.slice(-6);
+    if(dashChart) dashChart.destroy();
+    dashChart = new Chart(document.getElementById('dashChart'), {
+      type:'bar',
+      data:{labels: last6.map(w=>fmtDate(w.date)), datasets:[{label:t('weight.col.weight')+' (kg)', data:last6.map(w=>w.weight), backgroundColor:'#D4735A', borderRadius:6}]},
+      options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:false}}}
+    });
+  }
+}
+
+/* ============ WEIGHT ============ */
+function renderWeight(){
+  const p = currentPet();
+  const weights = [...p.weights].sort((a,b)=>a.date.localeCompare(b.date));
+  const cur = weights[weights.length-1];
+  const low = weights.length ? weights.reduce((a,b)=>a.weight<b.weight?a:b) : null;
+  const high = weights.length ? weights.reduce((a,b)=>a.weight>b.weight?a:b) : null;
+
+  let html = `
+    <div class="stat-grid-3">
+      <div class="stat-card stat-sage"><div class="stat-label">${t('weight.current')}</div><div class="stat-value">${cur?cur.weight.toFixed(1)+' kg':'—'}</div><div class="stat-sub">${cur?fmtDate(cur.date):''}</div></div>
+      <div class="stat-card stat-blue"><div class="stat-label">${t('weight.lowest')}</div><div class="stat-value">${low?low.weight.toFixed(1)+' kg':'—'}</div><div class="stat-sub">${low?fmtDate(low.date):''}</div></div>
+      <div class="stat-card stat-coral"><div class="stat-label">${t('weight.highest')}</div><div class="stat-value">${high?high.weight.toFixed(1)+' kg':'—'}</div><div class="stat-sub">${high?fmtDate(high.date):''}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-chart-line"></i> ${t('weight.trend')}</div>
+      ${weights.length===0?`<div class="empty"><p>${t('weight.noChart')}</p></div>`:'<div class="chart-wrap"><canvas id="weightChartEl"></canvas></div>'}
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-list"></i> ${t('weight.records')}</div>
+      ${weights.length===0?`<div class="empty"><i class="ti ti-scale"></i><h3>${t('weight.empty.title')}</h3><p>${t('weight.empty.text')}</p></div>`:`
+      <table><thead><tr><th>${t('weight.col.date')}</th><th>${t('weight.col.weight')}</th><th>${t('weight.col.condition')}</th><th>${t('weight.col.note')}</th><th></th></tr></thead><tbody>
+      ${[...weights].reverse().map((w)=>{
+        const idx = p.weights.indexOf(w);
+        return `<tr><td>${fmtDate(w.date)}</td><td>${w.weight.toFixed(1)} kg</td><td>${escapeHTML(tOpt(w.condition||''))}</td><td>${escapeHTML(w.note||'')}</td><td><div class="row-actions">
+          <button class="icon-btn edit" onclick="openWeightModal(${idx})"><i class="ti ti-edit"></i></button>
+          <button class="icon-btn del" onclick="askDelete('weight', ${idx}, '${escapeHTML(fmtDate(w.date))} – ${w.weight.toFixed(1)} kg')"><i class="ti ti-trash"></i></button>
+        </div></td></tr>`;
+      }).join('')}
+      </tbody></table>`}
+    </div>
+  `;
+  document.getElementById('weightContent').innerHTML = html;
+
+  if(weights.length){
+    if(weightChart) weightChart.destroy();
+    weightChart = new Chart(document.getElementById('weightChartEl'), {
+      type:'line',
+      data:{
+        labels: weights.map(w=>fmtDate(w.date)),
+        datasets:[{label:t('weight.col.weight')+' (kg)', data:weights.map(w=>w.weight), borderColor:'#D4735A', backgroundColor:'rgba(212,115,90,0.10)', fill:true, tension:0.3, pointRadius:4, pointBackgroundColor:'#D4735A'}]
+      },
+      options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+    });
+  }
+}
+
+/* ============ VACCINES ============ */
+function vaccineBadge(v){
+  if(!v.next) return `<span class="badge badge-info">${t('vac.badge.nonext')}</span>`;
+  const d = daysUntil(v.next);
+  if(d < 0) return `<span class="badge badge-late">${t('vac.badge.expired')}</span>`;
+  if(d <= 30) return `<span class="badge badge-warn">${t('vac.badge.duesoon')}</span>`;
+  if(d <= 90) return `<span class="badge badge-quarter">${t('vac.badge.quarter')}</span>`;
+  return `<span class="badge badge-ok">${t('vac.badge.uptodate')}</span>`;
+}
+function renderVaccines(){
+  const p = currentPet();
+  const vs = [...p.vaccines].sort((a,b)=>b.date.localeCompare(a.date));
+  const upcoming = p.vaccines.filter(v=>v.next && daysUntil(v.next)>=0 && daysUntil(v.next)<=ALERT_WINDOW_DAYS).sort((a,b)=>a.next.localeCompare(b.next));
+
+  let html = `
+    <div class="card">
+      <div class="card-title"><i class="ti ti-vaccine"></i> ${t('vac.history')}</div>
+      ${vs.length===0?`<div class="empty"><i class="ti ti-vaccine"></i><h3>${t('vac.empty.title')}</h3><p>${t('vac.empty.text')}</p></div>`:
+      vs.map((v)=>{
+        const idx = p.vaccines.indexOf(v);
+        return `<div class="vaccine-row">
+          <div><div class="vaccine-name">${escapeHTML(v.name)}</div><div class="vaccine-meta">${t('vac.given')} ${fmtDate(v.date)} • ${t('vac.next')} ${fmtDate(v.next)}</div></div>
+          <div class="vaccine-meta">${t('vac.lot')}: ${escapeHTML(v.lot||'—')}</div>
+          <div class="vaccine-meta">${escapeHTML(v.vet||'—')}</div>
+          <div>${vaccineBadge(v)}</div>
+          <button class="icon-btn edit" onclick="openVaccineModal(${idx})"><i class="ti ti-edit"></i></button>
+          <button class="icon-btn del" onclick="askDelete('vaccine', ${idx}, '${escapeHTML(v.name)}')"><i class="ti ti-trash"></i></button>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-calendar-event"></i> ${t('vac.upcoming')}</div>
+      ${upcoming.length===0?`<div class="empty"><p>${t('vac.noUpcoming60')}</p></div>`:
+        upcoming.map(v=>`<div class="alert alert-warn"><i class="ti ti-bell"></i><span>${fmtUpcomingItem(escapeHTML(v.name), fmtDate(v.next), daysUntil(v.next))}</span></div>`).join('')
+      }
+    </div>
+  `;
+  document.getElementById('vaccinesContent').innerHTML = html;
+}
+
+/* ============ VET VISITS ============ */
+function renderVetVisits(){
+  const p = currentPet();
+  const visits = [...p.vetVisits].sort((a,b)=>b.date.localeCompare(a.date));
+  const html = `
+    <div class="card">
+      <div class="card-title"><i class="ti ti-stethoscope"></i> ${t('vv.visits')}</div>
+      ${visits.length===0?`<div class="empty"><i class="ti ti-stethoscope"></i><h3>${t('vv.empty.title')}</h3><p>${t('vv.empty.text')}</p></div>`:`
+      <table><thead><tr><th>${t('vv.col.date')}</th><th>${t('vv.col.type')}</th><th>${t('vv.col.vet')}</th><th>${t('vv.col.notes')}</th><th>${t('vv.col.cost')} (${currencyCode()})</th><th></th></tr></thead><tbody>
+      ${visits.map(v=>{
+        const idx = p.vetVisits.indexOf(v);
+        return `<tr>
+          <td>${fmtDate(v.date)}</td>
+          <td><span class="badge badge-info">${escapeHTML(tOpt(v.type))}</span></td>
+          <td>${escapeHTML(v.vet||'—')}</td>
+          <td>${escapeHTML(v.notes||'—')}</td>
+          <td>${fmtMoney(v.cost)}</td>
+          <td><div class="row-actions">
+            <button class="icon-btn edit" onclick="openVetVisitModal(${idx})"><i class="ti ti-edit"></i></button>
+            <button class="icon-btn del" onclick="askDelete('vetVisit', ${idx}, '${escapeHTML(tOpt(v.type))} ${escapeHTML(fmtDate(v.date))}')"><i class="ti ti-trash"></i></button>
+          </div></td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`}
+    </div>
+  `;
+  document.getElementById('vetvisitsContent').innerHTML = html;
+}
+
+/* ============ FOOD ============ */
+const WET_TYPE = 'Wet (can/pouch)';
+function bagGrams(f){ if(f.bag==null) return null; return f.type===WET_TYPE ? f.bag : f.bag*1000; } // wet stored in g, others in kg
+function bagUnit(type){ return type===WET_TYPE ? 'g' : 'kg'; }
+function renderFood(){
+  const p = currentPet();
+  const foods = p.foods;
+  let html = '';
+  if(foods.length === 0){
+    html = `<div class="empty"><i class="ti ti-bowl"></i><h3>${t('food.empty.title')}</h3><p>${t('food.empty.text')}</p></div>`;
+  } else {
+    html += '<div class="food-grid">';
+    foods.forEach((f, idx)=>{
+      const days = (f.portion && f.bag) ? Math.floor(bagGrams(f) / f.portion) : null;
+      html += `<div class="food-card">
+        <div class="food-actions">
+          <button class="icon-btn edit" onclick="openFoodModal(${idx})"><i class="ti ti-edit"></i></button>
+          <button class="icon-btn del" onclick="askDelete('food', ${idx}, '${escapeHTML(f.brand)}')"><i class="ti ti-trash"></i></button>
+        </div>
+        <span class="badge badge-info">${escapeHTML(tOpt(f.type))}</span>
+        <h4>${escapeHTML(f.brand||'—')}</h4>
+        <div class="food-meta">${escapeHTML(f.line||'')}</div>
+        <div class="food-row"><span>${t('food.daily')}</span><span>${f.portion||'—'} g</span></div>
+        <div class="food-row"><span>${f.type===WET_TYPE?t('food.bagWet'):t('food.bag')}</span><span>${f.bag||'—'} ${bagUnit(f.type)}</span></div>
+        <div class="food-row"><span>${t('food.estDays')}</span><span>${days?nDays(days):'—'}</span></div>
+        ${f.start?`<div class="food-row"><span>${t('food.started')}</span><span>${fmtDate(f.start)}</span></div>`:''}
+        ${f.notes?`<p style="font-size:13px;color:var(--muted);margin-top:8px;">${escapeHTML(f.notes)}</p>`:''}
+      </div>`;
+    });
+    html += '</div>';
+
+    const withDuration = foods.filter(f=>f.portion && f.bag && f.start);
+    if(withDuration.length){
+      html += `<div class="card"><div class="card-title"><i class="ti ti-bowl"></i> ${t('food.current')}</div>`;
+      withDuration.forEach(f=>{
+        const total = Math.floor(bagGrams(f) / f.portion);
+        const elapsed = Math.max(0, daysBetween(todayStr(), f.start));
+        const pct = total>0 ? Math.min(100, Math.round((elapsed/total)*100)) : 0;
+        html += `
+        <div class="diet-line">
+          <p style="margin:0 0 4px;font-weight:700;">${escapeHTML(f.brand)}${f.line?' — '+escapeHTML(f.line):''} <span class="badge badge-info">${escapeHTML(tOpt(f.type))}</span></p>
+          <p style="margin:0 0 6px;color:var(--muted);font-size:13px;">${fmtDayOf(elapsed, total)}</p>
+          <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+  }
+  document.getElementById('foodContent').innerHTML = html;
+}
+
+/* ============ GROOMING ============ */
+const GROOM_STYLE = {
+  'Bath':            {badge:'badge-info', icon:'ti-bath'},
+  'Haircut':         {badge:'badge-lav',  icon:'ti-scissors'},
+  'Nail trim':       {badge:'badge-ok',   icon:'ti-cut'},
+  'Dental cleaning': {badge:'badge-warn', icon:'ti-dental'}
+};
+function groomBadge(type){
+  const st = GROOM_STYLE[type] || {badge:'badge-info', icon:'ti-bath'};
+  return `<span class="badge ${st.badge}"><i class="ti ${st.icon}"></i> ${escapeHTML(tOpt(type))}</span>`;
+}
+function renderGrooming(){
+  const p = currentPet();
+  const items = [...(p.grooming||[])].sort((a,b)=>b.date.localeCompare(a.date));
+  const upcoming = (p.grooming||[]).filter(g=>g.next && daysUntil(g.next)>=0 && daysUntil(g.next)<=ALERT_WINDOW_DAYS).sort((a,b)=>a.next.localeCompare(b.next));
+  const html = `
+    <div class="card">
+      <div class="card-title"><i class="ti ti-bath"></i> ${t('gm.history')}</div>
+      ${items.length===0?`<div class="empty"><i class="ti ti-bath"></i><h3>${t('gm.empty.title')}</h3><p>${t('gm.empty.text')}</p></div>`:`
+      <table><thead><tr><th>${t('gm.col.date')}</th><th>${t('gm.col.type')}</th><th>${t('gm.col.place')}</th><th>${t('gm.col.cost')} (${currencyCode()})</th><th>${t('gm.col.notes')}</th><th></th></tr></thead><tbody>
+      ${items.map(g=>{
+        const idx = p.grooming.indexOf(g);
+        return `<tr>
+          <td>${fmtDate(g.date)}</td>
+          <td>${groomBadge(g.type)}</td>
+          <td>${escapeHTML(g.place||'—')}</td>
+          <td>${fmtMoney(g.cost)}</td>
+          <td>${escapeHTML(g.notes||'—')}</td>
+          <td><div class="row-actions">
+            <button class="icon-btn edit" onclick="openGroomingModal(${idx})"><i class="ti ti-edit"></i></button>
+            <button class="icon-btn del" onclick="askDelete('grooming', ${idx}, '${escapeHTML(tOpt(g.type))} ${escapeHTML(fmtDate(g.date))}')"><i class="ti ti-trash"></i></button>
+          </div></td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`}
+    </div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-calendar-event"></i> ${t('gm.upcoming')}</div>
+      ${upcoming.length===0?`<div class="empty"><p>${t('gm.noUpcoming60')}</p></div>`:
+        upcoming.map(g=>`<div class="alert alert-info"><i class="ti ti-bell"></i><span>${fmtUpcomingItem(escapeHTML(tOpt(g.type)), fmtDate(g.next), daysUntil(g.next))}</span></div>`).join('')
+      }
+    </div>
+  `;
+  document.getElementById('groomingContent').innerHTML = html;
+}
+
+/* ============ MEDICAL ============ */
+const TYPE_STYLE = {
+  'Allergy':{bg:'#FAEEDA', fg:'#854F0B', icon:'ti-alert-triangle'},
+  'Chronic illness':{bg:'#F2C5B8', fg:'#9E4A35', icon:'ti-activity'},
+  'Special condition':{bg:'#C8DCE9', fg:'#4A6A85', icon:'ti-medical-cross'},
+  'Episode':{bg:'#E2DCF5', fg:'#5C4A8A', icon:'ti-clock-hour-4'},
+  'Past illness':{bg:'#E2DCF5', fg:'#5C4A8A', icon:'ti-archive'}
+};
+function statusDot(s){
+  if(s==='Active' || s==='Ongoing') return 'dot-active';
+  if(s==='Managed') return 'dot-managed';
+  return 'dot-resolved';
+}
+function renderMedical(){
+  const p = currentPet();
+  const records = p.medical;
+  const allergies = records.filter(r=>r.type==='Allergy').length;
+  const conditions = records.filter(r=>r.type==='Chronic illness' || r.type==='Special condition').length;
+  const activeMeds = records.flatMap(r=>r.medications||[]).filter(m=>m.status==='Active').length;
+
+  let html = `
+    <div class="stat-grid-3">
+      <div class="stat-card stat-coral"><div class="stat-label">${t('med.allergies')}</div><div class="stat-value">${allergies}</div></div>
+      <div class="stat-card stat-blue"><div class="stat-label">${t('med.conditions')}</div><div class="stat-value">${conditions}</div></div>
+      <div class="stat-card stat-lavender"><div class="stat-label">${t('med.activeMeds')}</div><div class="stat-value">${activeMeds}</div></div>
+    </div>
+  `;
+  if(records.length === 0){
+    html += `<div class="empty"><i class="ti ti-heart-rate-monitor"></i><h3>${t('med.empty.title')}</h3><p>${t('med.empty.text')}</p></div>`;
+  } else {
+    records.forEach((r, idx)=>{
+      const st = TYPE_STYLE[r.type] || TYPE_STYLE['Episode'];
+      const meds = (r.medications||[]);
+      const activeCount = meds.filter(m=>m.status==='Active').length;
+      html += `<div class="condition-card" id="cond-${idx}">
+        <div class="condition-head" onclick="toggleCondition(${idx})">
+          <div class="condition-icon" style="background:${st.bg};color:${st.fg};"><i class="ti ${st.icon}"></i></div>
+          <div class="condition-info">
+            <div class="condition-name">${escapeHTML(r.name)} <span class="status-dot ${statusDot(r.status)}"></span></div>
+            <div class="condition-meta">
+              <span>${escapeHTML(tOpt(r.type))}</span>
+              <span>${escapeHTML(tOpt(r.status))}</span>
+              <span>${t('med.dx')}: ${fmtDate(r.date)}</span>
+              <span>${nActiveMedsShort(activeCount)}</span>
+            </div>
+          </div>
+          <div class="condition-actions" onclick="event.stopPropagation()">
+            <button class="icon-btn edit" onclick="openMedicalModal(${idx})"><i class="ti ti-edit"></i></button>
+            <button class="icon-btn del" onclick="askDelete('medical', ${idx}, '${escapeHTML(r.name)}')"><i class="ti ti-trash"></i></button>
+          </div>
+        </div>
+        <div class="condition-body">
+          ${r.vet?`<p><span class="label">${t('med.vet')}:</span> ${escapeHTML(r.vet)}</p>`:''}
+          ${r.desc?`<p><span class="label">${t('med.clinical')}:</span><br>${escapeHTML(r.desc)}</p>`:''}
+          ${meds.length?`<p class="label">${t('med.medications')}</p>${meds.map(m=>`
+            <div class="med-item">
+              <div class="med-head">
+                <span class="med-name">${escapeHTML(m.name)}</span>
+                <span class="badge badge-lav">${escapeHTML(tOpt(m.status))}</span>
+              </div>
+              <div class="med-detail">${escapeHTML(m.dose||'')} • ${escapeHTML(m.frequency||'')} • ${escapeHTML(tOpt(m.route))}</div>
+              ${m.notes?`<div class="med-detail">${escapeHTML(m.notes)}</div>`:''}
+            </div>
+          `).join('')}`:''}
+        </div>
+      </div>`;
+    });
+  }
+
+  // ── Surgeries sub-section ──
+  const surgeries = [...(p.surgeries||[])].sort((a,b)=>b.date.localeCompare(a.date));
+  html += `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <div class="card-title" style="margin:0;"><i class="ti ti-medical-cross"></i> ${t('sg.title')}</div>
+        <button class="btn" onclick="openSurgeryModal()"><i class="ti ti-plus"></i> <span>${t('sg.add')}</span></button>
+      </div>
+      ${surgeries.length===0 ? `<div class="empty"><i class="ti ti-medical-cross"></i><h3>${t('sg.empty.title')}</h3><p>${t('sg.empty.text')}</p></div>` : `
+      <table><thead><tr><th>${t('sg.col.date')}</th><th>${t('sg.col.name')}</th><th>${t('sg.col.surgeon')}</th><th>${t('sg.col.clinic')}</th><th>${t('sg.col.cost')} (${currencyCode()})</th><th>${t('sg.col.notes')}</th><th></th></tr></thead><tbody>
+      ${surgeries.map(s=>{
+        const idx = p.surgeries.indexOf(s);
+        return `<tr>
+          <td>${fmtDate(s.date)}</td>
+          <td><strong>${escapeHTML(s.name)}</strong></td>
+          <td>${escapeHTML(s.surgeon||'—')}</td>
+          <td>${escapeHTML(s.clinic||'—')}</td>
+          <td>${fmtMoney(s.cost)}</td>
+          <td>${escapeHTML(s.notes||'—')}</td>
+          <td><div class="row-actions">
+            <button class="icon-btn edit" onclick="openSurgeryModal(${idx})"><i class="ti ti-edit"></i></button>
+            <button class="icon-btn del" onclick="askDelete('surgery', ${idx}, '${escapeHTML(s.name)} ${escapeHTML(fmtDate(s.date))}')"><i class="ti ti-trash"></i></button>
+          </div></td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`}
+    </div>
+  `;
+  document.getElementById('medicalContent').innerHTML = html;
+}
+function toggleCondition(idx){ document.getElementById('cond-'+idx).classList.toggle('open'); }
+
+/* ============ MODAL: PET ============ */
+function openOverlay(id){ document.getElementById(id).classList.add('show'); }
+function closeOverlay(id){ document.getElementById(id).classList.remove('show'); }
+
+function handlePetPhoto(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => initCrop(e.target.result);
+  reader.readAsDataURL(file);
+  input.value = '';
+}
+/* --- photo crop / adjust --- */
+function initCrop(dataURL){
+  const img = document.getElementById('cropImg');
+  cropImgEl = img;
+  img.onload = () => {
+    cropNW = img.naturalWidth; cropNH = img.naturalHeight;
+    const vp = document.getElementById('cropViewport');
+    cropV = vp.offsetWidth || 280;
+    cropCover = Math.max(cropV/cropNW, cropV/cropNH);
+    cropScale = cropCover;
+    cropOffsetX = (cropV - cropNW*cropScale)/2;
+    cropOffsetY = (cropV - cropNH*cropScale)/2;
+    const z = document.getElementById('cropZoom');
+    z.min = '1'; z.max = '3'; z.step = '0.01'; z.value = '1';
+    clampCrop(); renderCropTransform();
+  };
+  img.src = dataURL;
+  openOverlay('cropOverlay');
+}
+function renderCropTransform(){
+  const img = cropImgEl; if(!img) return;
+  img.style.width = (cropNW*cropScale)+'px';
+  img.style.height = (cropNH*cropScale)+'px';
+  img.style.left = cropOffsetX+'px';
+  img.style.top = cropOffsetY+'px';
+}
+function clampCrop(){
+  const imgW = cropNW*cropScale, imgH = cropNH*cropScale;
+  const minX = cropV - imgW, minY = cropV - imgH;
+  if(cropOffsetX > 0) cropOffsetX = 0;
+  if(cropOffsetX < minX) cropOffsetX = minX;
+  if(cropOffsetY > 0) cropOffsetY = 0;
+  if(cropOffsetY < minY) cropOffsetY = minY;
+}
+function cropZoomChange(){
+  const val = parseFloat(document.getElementById('cropZoom').value) || 1;
+  const newScale = cropCover * val;
+  const cx = (cropV/2 - cropOffsetX)/cropScale;
+  const cy = (cropV/2 - cropOffsetY)/cropScale;
+  cropScale = newScale;
+  cropOffsetX = cropV/2 - cx*newScale;
+  cropOffsetY = cropV/2 - cy*newScale;
+  clampCrop(); renderCropTransform();
+}
+function cropStart(e){
+  cropDragging = true;
+  const pt = e.touches ? e.touches[0] : e;
+  cropStartX = pt.clientX; cropStartY = pt.clientY;
+  cropBaseX = cropOffsetX; cropBaseY = cropOffsetY;
+}
+function cropMove(e){
+  if(!cropDragging) return;
+  const pt = e.touches ? e.touches[0] : e;
+  cropOffsetX = cropBaseX + (pt.clientX - cropStartX);
+  cropOffsetY = cropBaseY + (pt.clientY - cropStartY);
+  clampCrop(); renderCropTransform();
+  if(e.touches && e.cancelable) e.preventDefault();
+}
+function cropEnd(){ cropDragging = false; }
+function applyCrop(){
+  const out = 400;
+  const canvas = document.createElement('canvas');
+  canvas.width = out; canvas.height = out;
+  const sSize = cropV/cropScale;
+  const sx = (-cropOffsetX)/cropScale;
+  const sy = (-cropOffsetY)/cropScale;
+  canvas.getContext('2d').drawImage(cropImgEl, sx, sy, sSize, sSize, 0, 0, out, out);
+  petPhotoData = canvas.toDataURL('image/jpeg', 0.85);
+  updatePetPhotoPreview();
+  closeOverlay('cropOverlay');
+}
+function cancelCrop(){ closeOverlay('cropOverlay'); }
+function setupCrop(){
+  const vp = document.getElementById('cropViewport');
+  if(!vp) return;
+  vp.addEventListener('mousedown', cropStart);
+  vp.addEventListener('touchstart', cropStart, {passive:true});
+  document.addEventListener('mousemove', cropMove);
+  document.addEventListener('touchmove', cropMove, {passive:false});
+  document.addEventListener('mouseup', cropEnd);
+  document.addEventListener('touchend', cropEnd);
+  document.getElementById('cropZoom').addEventListener('input', cropZoomChange);
+}
+function removePetPhoto(){ petPhotoData = null; updatePetPhotoPreview(); }
+function updatePetPhotoPreview(){
+  const prev = document.getElementById('petPhotoPreview');
+  const rm = document.getElementById('petPhotoRemove');
+  if(petPhotoData){
+    prev.style.backgroundImage = `url(${petPhotoData})`;
+    prev.classList.add('has-photo');
+    prev.innerHTML = '';
+    rm.style.display = 'inline-flex';
+  } else {
+    prev.style.backgroundImage = '';
+    prev.classList.remove('has-photo');
+    prev.innerHTML = '<i class="ti ti-camera"></i>';
+    rm.style.display = 'none';
+  }
+}
+function editCurrentPet(){
+  if(!currentPet()){ alert(t('a.noPet')); return; }
+  openPetModal(currentPetId);
+}
+function openPetModal(editId){
+  document.getElementById('petModalTitle').textContent = editId ? t('pm.edit') : t('pm.add');
+  document.getElementById('petEditId').value = editId || '';
+  document.getElementById('petDeleteBtn').style.display = editId ? 'inline-flex' : 'none';
+  if(editId){
+    const p = pets.find(x=>x.id===editId);
+    document.getElementById('petName').value = p.name;
+    document.getElementById('petSpecies').value = p.species;
+    document.getElementById('petSex').value = p.sex;
+    document.getElementById('petBreed').value = p.breed||'';
+    document.getElementById('petNeutered').value = p.neutered || 'Unknown';
+    document.getElementById('petDob').value = p.dob||'';
+    // Use the most recent weight record (not the static startWeight)
+    const sorted = [...p.weights].sort((a,b)=>a.date.localeCompare(b.date));
+    const latest = sorted[sorted.length-1];
+    document.getElementById('petCurWeight').value = latest ? latest.weight : (p.startWeight||'');
+  } else {
+    document.getElementById('petName').value='';
+    document.getElementById('petSpecies').value='Dog';
+    document.getElementById('petSex').value='Male';
+    document.getElementById('petBreed').value='';
+    document.getElementById('petNeutered').value='Unknown';
+    document.getElementById('petDob').value='';
+    document.getElementById('petCurWeight').value='';
+  }
+  petPhotoData = editId ? (pets.find(x=>x.id===editId).photo || null) : null;
+  updatePetPhotoPreview();
+  openOverlay('petOverlay');
+}
+function savePet(){
+  const name = document.getElementById('petName').value.trim();
+  if(!name){ alert(t('a.needName')); return; }
+  const editId = document.getElementById('petEditId').value;
+  const newWeight = parseFloat(document.getElementById('petCurWeight').value);
+  const hasWeight = !isNaN(newWeight);
+  const data = {
+    name,
+    species: document.getElementById('petSpecies').value,
+    sex: document.getElementById('petSex').value,
+    neutered: document.getElementById('petNeutered').value,
+    breed: document.getElementById('petBreed').value.trim(),
+    dob: document.getElementById('petDob').value,
+    startWeight: hasWeight ? newWeight : null,
+    photo: petPhotoData || null
+  };
+  if(editId){
+    const pet = pets.find(p=>p.id===editId);
+    Object.assign(pet, data);
+    // Sync the latest weight record so the dashboard reflects the change
+    if(hasWeight){
+      const sorted = [...pet.weights].sort((a,b)=>a.date.localeCompare(b.date));
+      const latest = sorted[sorted.length-1];
+      if(!latest){
+        pet.weights.push({date: todayStr(), weight: newWeight, condition:'Ideal', note: t('startNote')});
+      } else if(latest.weight !== newWeight){
+        const realIdx = pet.weights.indexOf(latest);
+        pet.weights[realIdx] = {...latest, weight: newWeight};
+      }
+    }
+  } else {
+    const newPet = {id: uid(), ...data, weights: [], vaccines: [], vetVisits: [], foods: [], medical: [], grooming: [], surgeries: []};
+    if(hasWeight){
+      newPet.weights.push({date: todayStr(), weight: newWeight, condition:'Ideal', note: t('startNote')});
+    }
+    pets.push(newPet);
+    currentPetId = newPet.id;
+  }
+  saveData(); refreshPetSelector(); renderCurrent(); closeOverlay('petOverlay');
+}
+
+/* ============ MODAL: WEIGHT ============ */
+function openWeightModal(idx){
+  const p = currentPet();
+  if(!p){ alert(t('a.needPet')); return; }
+  document.getElementById('weightEditIdx').value = idx ?? -1;
+  document.getElementById('weightModalTitle').textContent = (idx!=null && idx>=0) ? t('wm.edit') : t('wm.add');
+  if(idx!=null && idx>=0){
+    const w = p.weights[idx];
+    document.getElementById('weightDate').value = w.date;
+    document.getElementById('weightValue').value = w.weight;
+    document.getElementById('weightCondition').value = w.condition || 'Ideal';
+    document.getElementById('weightNote').value = w.note || '';
+  } else {
+    document.getElementById('weightDate').value = todayStr();
+    document.getElementById('weightValue').value = '';
+    document.getElementById('weightCondition').value = 'Ideal';
+    document.getElementById('weightNote').value = '';
+  }
+  openOverlay('weightOverlay');
+}
+function saveWeight(){
+  const p = currentPet();
+  const idx = parseInt(document.getElementById('weightEditIdx').value);
+  const data = {
+    date: document.getElementById('weightDate').value,
+    weight: parseFloat(document.getElementById('weightValue').value),
+    condition: document.getElementById('weightCondition').value,
+    note: document.getElementById('weightNote').value.trim()
+  };
+  if(!data.date || isNaN(data.weight)){ alert(t('a.needDateWeight')); return; }
+  if(idx>=0) p.weights[idx] = data; else p.weights.push(data);
+  saveData(); renderCurrent(); closeOverlay('weightOverlay');
+}
+
+/* ============ MODAL: VACCINE ============ */
+function openVaccineModal(idx){
+  const p = currentPet();
+  if(!p){ alert(t('a.needPet')); return; }
+  document.getElementById('vaccineEditIdx').value = idx ?? -1;
+  document.getElementById('vaccineModalTitle').textContent = (idx!=null && idx>=0) ? t('vm.edit') : t('vm.add');
+  if(idx!=null && idx>=0){
+    const v = p.vaccines[idx];
+    document.getElementById('vaccineName').value = v.name;
+    document.getElementById('vaccineDate').value = v.date;
+    document.getElementById('vaccineNext').value = v.next || '';
+    document.getElementById('vaccineLot').value = v.lot || '';
+    document.getElementById('vaccineVet').value = v.vet || '';
+  } else {
+    document.getElementById('vaccineName').value = '';
+    document.getElementById('vaccineDate').value = todayStr();
+    document.getElementById('vaccineNext').value = '';
+    document.getElementById('vaccineLot').value = '';
+    document.getElementById('vaccineVet').value = '';
+  }
+  openOverlay('vaccineOverlay');
+}
+function saveVaccine(){
+  const p = currentPet();
+  const idx = parseInt(document.getElementById('vaccineEditIdx').value);
+  const data = {
+    name: document.getElementById('vaccineName').value.trim(),
+    date: document.getElementById('vaccineDate').value,
+    next: document.getElementById('vaccineNext').value,
+    lot: document.getElementById('vaccineLot').value.trim(),
+    vet: document.getElementById('vaccineVet').value.trim()
+  };
+  if(!data.name || !data.date){ alert(t('a.needNameDate')); return; }
+  if(idx>=0) p.vaccines[idx] = data; else p.vaccines.push(data);
+  saveData(); renderCurrent(); closeOverlay('vaccineOverlay');
+}
+
+/* ============ MODAL: VET VISIT ============ */
+function openVetVisitModal(idx){
+  const p = currentPet();
+  if(!p){ alert(t('a.needPet')); return; }
+  document.getElementById('vetVisitEditIdx').value = idx ?? -1;
+  document.getElementById('vetVisitModalTitle').textContent = (idx!=null && idx>=0) ? t('vvm.edit') : t('vvm.add');
+  document.getElementById('vetCostLabel').textContent = t('vvm.cost') + ' (' + currencyCode() + ')';
+  if(idx!=null && idx>=0){
+    const v = p.vetVisits[idx];
+    document.getElementById('vetDate').value = v.date;
+    const vetTypeSel = document.getElementById('vetType');
+    // keep legacy/removed types (e.g. "Surgery", now in Medical file) selectable when editing existing records
+    if(v.type && !Array.from(vetTypeSel.options).some(o=>o.value===v.type)){
+      const legacyOpt = document.createElement('option');
+      legacyOpt.value = v.type; legacyOpt.textContent = tOpt(v.type);
+      vetTypeSel.appendChild(legacyOpt);
+    }
+    vetTypeSel.value = v.type;
+    document.getElementById('vetName').value = v.vet || '';
+    document.getElementById('vetNotes').value = v.notes || '';
+    document.getElementById('vetCost').value = v.cost || '';
+    document.getElementById('vetNext').value = v.nextAppt || '';
+  } else {
+    document.getElementById('vetDate').value = todayStr();
+    document.getElementById('vetType').value = 'General checkup';
+    document.getElementById('vetName').value = '';
+    document.getElementById('vetNotes').value = '';
+    document.getElementById('vetCost').value = '';
+    document.getElementById('vetNext').value = '';
+  }
+  openOverlay('vetVisitOverlay');
+}
+function saveVetVisit(){
+  const p = currentPet();
+  const idx = parseInt(document.getElementById('vetVisitEditIdx').value);
+  const data = {
+    date: document.getElementById('vetDate').value,
+    type: document.getElementById('vetType').value,
+    vet: document.getElementById('vetName').value.trim(),
+    notes: document.getElementById('vetNotes').value.trim(),
+    cost: parseFloat(document.getElementById('vetCost').value) || null,
+    nextAppt: document.getElementById('vetNext').value
+  };
+  if(!data.date){ alert(t('a.needDate')); return; }
+  if(idx>=0) p.vetVisits[idx] = data; else p.vetVisits.push(data);
+  saveData(); renderCurrent(); closeOverlay('vetVisitOverlay');
+}
+
+/* ============ MODAL: FOOD ============ */
+function openFoodModal(idx){
+  const p = currentPet();
+  if(!p){ alert(t('a.needPet')); return; }
+  document.getElementById('foodEditIdx').value = idx ?? -1;
+  document.getElementById('foodModalTitle').textContent = (idx!=null && idx>=0) ? t('fm.edit') : t('fm.add');
+  if(idx!=null && idx>=0){
+    const f = p.foods[idx];
+    document.getElementById('foodType').value = f.type;
+    document.getElementById('foodBrand').value = f.brand || '';
+    document.getElementById('foodLine').value = f.line || '';
+    document.getElementById('foodPortion').value = f.portion || '';
+    document.getElementById('foodBag').value = f.bag || '';
+    document.getElementById('foodStart').value = f.start || '';
+    document.getElementById('foodNotes').value = f.notes || '';
+  } else {
+    document.getElementById('foodType').value = 'Dry (kibble)';
+    document.getElementById('foodBrand').value = '';
+    document.getElementById('foodLine').value = '';
+    document.getElementById('foodPortion').value = '';
+    document.getElementById('foodBag').value = '';
+    document.getElementById('foodStart').value = todayStr();
+    document.getElementById('foodNotes').value = '';
+  }
+  updateFoodBagUnit();
+  openOverlay('foodOverlay');
+}
+function updateFoodBagUnit(){
+  const wet = document.getElementById('foodType').value === WET_TYPE;
+  document.getElementById('foodBagLabel').textContent = wet ? t('fm.bagWet') : t('fm.bag');
+  document.getElementById('foodBag').step = wet ? '1' : '0.1';
+}
+function saveFood(){
+  const p = currentPet();
+  const idx = parseInt(document.getElementById('foodEditIdx').value);
+  const data = {
+    type: document.getElementById('foodType').value,
+    brand: document.getElementById('foodBrand').value.trim(),
+    line: document.getElementById('foodLine').value.trim(),
+    portion: parseFloat(document.getElementById('foodPortion').value) || null,
+    bag: parseFloat(document.getElementById('foodBag').value) || null,
+    start: document.getElementById('foodStart').value,
+    notes: document.getElementById('foodNotes').value.trim()
+  };
+  if(!data.brand){ alert(t('a.needBrand')); return; }
+  if(idx>=0) p.foods[idx] = data; else p.foods.push(data);
+  saveData(); renderCurrent(); closeOverlay('foodOverlay');
+}
+
+/* ============ MODAL: GROOMING ============ */
+function openGroomingModal(idx){
+  const p = currentPet();
+  if(!p){ alert(t('a.needPet')); return; }
+  if(!p.grooming) p.grooming = [];
+  document.getElementById('groomingEditIdx').value = idx ?? -1;
+  document.getElementById('groomingModalTitle').textContent = (idx!=null && idx>=0) ? t('gmm.edit') : t('gmm.add');
+  document.getElementById('gmCostLabel').textContent = t('gmm.cost') + ' (' + currencyCode() + ')';
+  if(idx!=null && idx>=0){
+    const g = p.grooming[idx];
+    document.getElementById('gmDate').value = g.date;
+    document.getElementById('gmType').value = g.type;
+    document.getElementById('gmPlace').value = g.place || '';
+    document.getElementById('gmCost').value = g.cost || '';
+    document.getElementById('gmNext').value = g.next || '';
+    document.getElementById('gmNotes').value = g.notes || '';
+  } else {
+    document.getElementById('gmDate').value = todayStr();
+    document.getElementById('gmType').value = 'Bath';
+    document.getElementById('gmPlace').value = '';
+    document.getElementById('gmCost').value = '';
+    document.getElementById('gmNext').value = '';
+    document.getElementById('gmNotes').value = '';
+  }
+  openOverlay('groomingOverlay');
+}
+function saveGrooming(){
+  const p = currentPet();
+  if(!p.grooming) p.grooming = [];
+  const idx = parseInt(document.getElementById('groomingEditIdx').value);
+  const data = {
+    date: document.getElementById('gmDate').value,
+    type: document.getElementById('gmType').value,
+    place: document.getElementById('gmPlace').value.trim(),
+    cost: parseFloat(document.getElementById('gmCost').value) || null,
+    next: document.getElementById('gmNext').value,
+    notes: document.getElementById('gmNotes').value.trim()
+  };
+  if(!data.date){ alert(t('a.needDate')); return; }
+  if(idx>=0) p.grooming[idx] = data; else p.grooming.push(data);
+  saveData(); renderCurrent(); closeOverlay('groomingOverlay');
+}
+
+/* ============ MODAL: MEDICAL ============ */
+function openMedicalModal(idx){
+  const p = currentPet();
+  if(!p){ alert(t('a.needPet')); return; }
+  document.getElementById('medicalEditIdx').value = idx ?? -1;
+  document.getElementById('medicalModalTitle').textContent = (idx!=null && idx>=0) ? t('mm.edit') : t('mm.add');
+  document.getElementById('medsContainer').innerHTML = '';
+  if(idx!=null && idx>=0){
+    const r = p.medical[idx];
+    document.getElementById('medType').value = r.type;
+    document.getElementById('medStatus').value = r.status;
+    document.getElementById('medName').value = r.name;
+    document.getElementById('medDate').value = r.date || '';
+    document.getElementById('medVet').value = r.vet || '';
+    document.getElementById('medDesc').value = r.desc || '';
+    (r.medications||[]).forEach(m => addMedBlock(m));
+  } else {
+    document.getElementById('medType').value = 'Allergy';
+    document.getElementById('medStatus').value = 'Active';
+    document.getElementById('medName').value = '';
+    document.getElementById('medDate').value = todayStr();
+    document.getElementById('medVet').value = '';
+    document.getElementById('medDesc').value = '';
+  }
+  openOverlay('medicalOverlay');
+}
+function addMedBlock(prefill){
+  const wrap = document.createElement('div');
+  wrap.className = 'med-block';
+  wrap.innerHTML = `
+    <button type="button" class="remove-med" onclick="this.parentNode.remove()"><i class="ti ti-x"></i></button>
+    <div class="field"><label>${t('mm.medName')}</label><input type="text" data-med="name" value="${escapeHTML(prefill?.name||'')}" /></div>
+    <div class="row">
+      <div class="field"><label>${t('mm.dose')}</label><input type="text" data-med="dose" value="${escapeHTML(prefill?.dose||'')}" /></div>
+      <div class="field"><label>${t('mm.frequency')}</label><input type="text" data-med="frequency" value="${escapeHTML(prefill?.frequency||'')}" /></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>${t('mm.route')}</label>
+        <select data-med="route">
+          <option value="Oral">${t('opt.Oral')}</option>
+          <option value="Topical">${t('opt.Topical')}</option>
+          <option value="Injectable">${t('opt.Injectable')}</option>
+          <option value="Oral (powder in food)">${t('opt.Oral (powder in food)')}</option>
+          <option value="Ophthalmic">${t('opt.Ophthalmic')}</option>
+          <option value="Otic">${t('opt.Otic')}</option>
+        </select>
+      </div>
+      <div class="field"><label>${t('mm.medStatus')}</label>
+        <select data-med="status"><option value="Active">${t('opt.Active')}</option><option value="Completed">${t('opt.Completed')}</option></select>
+      </div>
+    </div>
+    <div class="field"><label>${t('mm.medNotes')}</label><input type="text" data-med="notes" value="${escapeHTML(prefill?.notes||'')}" /></div>
+  `;
+  document.getElementById('medsContainer').appendChild(wrap);
+  if(prefill){
+    if(prefill.route) wrap.querySelector('[data-med="route"]').value = prefill.route;
+    if(prefill.status) wrap.querySelector('[data-med="status"]').value = prefill.status;
+  }
+}
+function saveMedical(){
+  const p = currentPet();
+  const idx = parseInt(document.getElementById('medicalEditIdx').value);
+  const meds = [...document.querySelectorAll('#medsContainer .med-block')].map(b => ({
+    name: b.querySelector('[data-med="name"]').value.trim(),
+    dose: b.querySelector('[data-med="dose"]').value.trim(),
+    frequency: b.querySelector('[data-med="frequency"]').value.trim(),
+    route: b.querySelector('[data-med="route"]').value,
+    status: b.querySelector('[data-med="status"]').value,
+    notes: b.querySelector('[data-med="notes"]').value.trim()
+  })).filter(m => m.name);
+  const data = {
+    type: document.getElementById('medType').value,
+    status: document.getElementById('medStatus').value,
+    name: document.getElementById('medName').value.trim(),
+    date: document.getElementById('medDate').value,
+    vet: document.getElementById('medVet').value.trim(),
+    desc: document.getElementById('medDesc').value.trim(),
+    medications: meds
+  };
+  if(!data.name){ alert(t('a.needCond')); return; }
+  if(idx>=0) p.medical[idx] = data; else p.medical.push(data);
+  saveData(); renderCurrent(); closeOverlay('medicalOverlay');
+}
+
+/* ============ MODAL: SURGERY ============ */
+function openSurgeryModal(idx){
+  const p = currentPet();
+  if(!p){ alert(t('a.needPet')); return; }
+  if(!p.surgeries) p.surgeries = [];
+  document.getElementById('surgeryEditIdx').value = idx ?? -1;
+  document.getElementById('surgeryModalTitle').textContent = (idx!=null && idx>=0) ? t('sgm.edit') : t('sgm.add');
+  document.getElementById('sgCostLabel').textContent = t('sgm.cost') + ' (' + currencyCode() + ')';
+  if(idx!=null && idx>=0){
+    const s = p.surgeries[idx];
+    document.getElementById('sgDate').value = s.date || '';
+    document.getElementById('sgName').value = s.name || '';
+    document.getElementById('sgSurgeon').value = s.surgeon || '';
+    document.getElementById('sgClinic').value = s.clinic || '';
+    document.getElementById('sgCost').value = s.cost || '';
+    document.getElementById('sgNotes').value = s.notes || '';
+  } else {
+    document.getElementById('sgDate').value = todayStr();
+    document.getElementById('sgName').value = '';
+    document.getElementById('sgSurgeon').value = '';
+    document.getElementById('sgClinic').value = '';
+    document.getElementById('sgCost').value = '';
+    document.getElementById('sgNotes').value = '';
+  }
+  openOverlay('surgeryOverlay');
+}
+function saveSurgery(){
+  const p = currentPet();
+  if(!p.surgeries) p.surgeries = [];
+  const idx = parseInt(document.getElementById('surgeryEditIdx').value);
+  const data = {
+    date: document.getElementById('sgDate').value,
+    name: document.getElementById('sgName').value.trim(),
+    surgeon: document.getElementById('sgSurgeon').value.trim(),
+    clinic: document.getElementById('sgClinic').value.trim(),
+    cost: parseFloat(document.getElementById('sgCost').value) || null,
+    notes: document.getElementById('sgNotes').value.trim()
+  };
+  if(!data.date){ alert(t('a.needDate')); return; }
+  if(!data.name){ alert(t('a.needProcedure')); return; }
+  if(idx>=0) p.surgeries[idx] = data; else p.surgeries.push(data);
+  saveData(); renderCurrent(); closeOverlay('surgeryOverlay');
+}
+
+/* ============ DELETE ============ */
+function askDelete(kind, idx, label){
+  pendingDelete = {kind, idx};
+  document.getElementById('confirmMsg').textContent = fmtDeleteX(label);
+  document.getElementById('confirmOverlay').classList.add('show');
+}
+function cancelConfirm(){ pendingDelete=null; document.getElementById('confirmOverlay').classList.remove('show'); }
+function askDeletePet(){
+  const p = currentPet();
+  if(!p) return;
+  pendingDelete = {kind:'pet', id: p.id};
+  document.getElementById('confirmMsg').textContent = fmtDeletePet(p.name);
+  document.getElementById('confirmOverlay').classList.add('show');
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('confirmBtn').addEventListener('click', ()=>{
+    if(!pendingDelete) return;
+    if(pendingDelete.kind === 'reset'){
+      pets = []; currentPetId = null;
+      saveData(); refreshPetSelector(); showSection('dashboard'); cancelConfirm(); return;
+    }
+    if(pendingDelete.kind === 'pet'){
+      pets = pets.filter(x => x.id !== pendingDelete.id);
+      currentPetId = pets[0] ? pets[0].id : null;
+      saveData(); refreshPetSelector(); closeOverlay('petOverlay'); showSection('dashboard'); cancelConfirm(); return;
+    }
+    const p = currentPet();
+    const map = {weight:'weights', vaccine:'vaccines', vetVisit:'vetVisits', food:'foods', medical:'medical', grooming:'grooming', surgery:'surgeries'};
+    const arr = p[map[pendingDelete.kind]];
+    arr.splice(pendingDelete.idx, 1);
+    saveData(); renderCurrent(); cancelConfirm();
+  });
+});
+
+/* ============ BACKUP / RESTORE / RESET ============ */
+function backupData(){
+  const blob = new Blob([JSON.stringify({pets, currentPetId, lang, currency}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url; a.download = `petlog-backup-${stamp}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+function restoreData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  if(!confirm(t('a.restoreConfirm'))){ e.target.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(!Array.isArray(data.pets)) throw new Error(t('a.restoreBad'));
+      pets = data.pets;
+      currentPetId = data.currentPetId || (pets[0] && pets[0].id) || null;
+      if(data.lang) lang = data.lang;
+      if(data.currency) currency = data.currency;
+      saveData(); applyI18n(); refreshLangCurrencyControls(); refreshPetSelector(); showSection('dashboard');
+      alert(t('a.restoreOk'));
+    } catch(err){ alert(t('a.restoreFail') + err.message); }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+function askReset(){
+  pendingDelete = {kind:'reset'};
+  document.getElementById('confirmMsg').textContent = fmtReset();
+  document.getElementById('confirmOverlay').classList.add('show');
+}
+
+/* ============ LANG / CURRENCY ============ */
+function setLang(l){
+  lang = l;
+  saveData();
+  applyI18n();
+  refreshPetSelector();
+  renderCurrent();
+}
+function setCurrency(c){
+  currency = c;
+  saveData();
+  renderCurrent();
+}
+function refreshLangCurrencyControls(){
+  document.getElementById('langSelect').value = lang;
+  const sel = document.getElementById('currencySelect');
+  sel.innerHTML = CURRENCIES.map(c => `<option value="${c.code}" ${c.code===currency?'selected':''}>${c.symbol} ${c.code}</option>`).join('');
+}
+
+/* ============ PDF EXPORT ============ */
+function exportPDF(){
+  const p = currentPet();
+  document.getElementById('printHeader').innerHTML = p
+    ? `<div style="display:flex;align-items:center;gap:16px;">${p.photo?`<img src="${p.photo}" style="width:80px;height:80px;border-radius:12px;object-fit:cover;" />`:''}<div><h1 style="margin:0;font-size:22px;">${escapeHTML(p.name)} — ${t('pdf.healthRecord')}</h1><p style="margin:4px 0 0;font-size:13px;color:#444;">${escapeHTML(tOpt(p.species))}${p.breed?' • '+escapeHTML(p.breed):''}${p.sex?' • '+escapeHTML(tOpt(p.sex)):''}${p.neutered&&p.neutered!=='Unknown'?' • '+escapeHTML(tOpt(p.neutered)):''}${p.dob?' • '+t('pdf.born')+' '+fmtDate(p.dob):''}</p></div></div>`
+    : '<h1>PetLog</h1>';
+  document.getElementById('printFooter').innerHTML = fmtPdfFooter(fmtDate(todayStr()));
+  ['dashboard','medical','weight','vaccines','vetvisits','food','grooming'].forEach(s=>{
+    const saved = currentSection;
+    currentSection = s;
+    if(s==='dashboard') renderDashboard();
+    if(s==='medical') renderMedical();
+    if(s==='weight') renderWeight();
+    if(s==='vaccines') renderVaccines();
+    if(s==='vetvisits') renderVetVisits();
+    if(s==='food') renderFood();
+    if(s==='grooming') renderGrooming();
+    currentSection = saved;
+  });
+  document.querySelectorAll('.condition-card').forEach(c=>c.classList.add('open'));
+  setTimeout(()=>window.print(), 250);
+}
+
+/* ============ INIT ============ */
+document.addEventListener('DOMContentLoaded', ()=>{
+  loadData();
+  refreshLangCurrencyControls();
+  applyI18n();
+  refreshPetSelector();
+  setupCrop();
+  if(currentPet()) renderDashboard();
+  else renderEmptyAllSections();
+});
+</script>
+</body>
+</html>
